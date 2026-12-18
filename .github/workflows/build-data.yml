@@ -33,11 +33,10 @@ jobs:
               rm -f "$f"
             fi
           done
-      - name: Refresh sources and build
+      - name: Aggregate, climate and build
         working-directory: pipeline
         run: |
           python -m routeatlas_pipeline airports
-          python -m routeatlas_pipeline wiki --interval 0.5
           python -m routeatlas_pipeline aggregate --legs work/legs
           python -m routeatlas_pipeline climate --interval 0.5
           python -m routeatlas_pipeline build

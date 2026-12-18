@@ -26,8 +26,10 @@ jobs:
     with:
       days: ${{ needs.dates.outputs.days }}
       max-parallel: 7
+  wiki:
+    uses: ./.github/workflows/wiki-shards.yml
   build:
-    needs: adsb-day
+    needs: [adsb-day, wiki]
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/build-data.yml
   pages:

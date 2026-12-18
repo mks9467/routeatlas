@@ -63,3 +63,16 @@ def test_dates_command():
     assert latest == [f"2026-12-{d:02d}" for d in range(7, 14)]
     back = run_cli("dates", "--backfill", "12", "--today", "2026-12-18")
     assert len(back) == 84 and back[0] == "2025-12-08"
+
+
+def test_wikipedia_is_sharded_before_build():
+    for name in ("refresh.yml", "backfill.yml"):
+        wf = load(name)
+        assert wf["jobs"]["wiki"]["uses"] == "./.github/workflows/wiki-shards.yml"
+        assert set(wf["jobs"]["build"]["needs"]) == {"adsb-day", "wiki"}
+    shards = load("wiki-shards.yml")
+    assert shards["jobs"]["shard"]["strategy"]["matrix"]["shard"] == list(range(8))
+    assert "workflow_call" in shards["on"] and "workflow_dispatch" in shards["on"]
+    build_steps = " ".join(s.get("run", "") for s in load("build-data.yml")["jobs"]["build"]["steps"])
+    assert "routeatlas_pipeline wiki " not in build_steps and "wiki-merge" not in build_steps
+    assert not (WF / "wiki.yml").exists()

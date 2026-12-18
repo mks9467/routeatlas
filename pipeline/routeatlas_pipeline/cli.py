@@ -59,12 +59,24 @@ def cmd_climate(args) -> int:
 
 
 def cmd_wiki(args) -> int:
-    from .wikirefresh import wiki_refresh
+    from .wikirefresh import wiki_refresh, wiki_shard
 
     _, chosen, _ = load_selected_airports(route_codes_from_cache())
     titles = {code: a.wiki_title for code, a in chosen.items() if a.wiki_title}
-    summary = wiki_refresh(Http(min_interval=args.interval, max_tries=25, log=sys.stderr), titles, CACHE)
-    print("wiki:", summary)
+    http = Http(min_interval=args.interval, max_tries=25, log=sys.stderr)
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        print("wiki shard:", wiki_shard(http, titles, CACHE, i, n, Path(args.out)))
+    else:
+        print("wiki:", wiki_refresh(http, titles, CACHE))
+    return 0
+
+
+def cmd_wiki_merge(args) -> int:
+    from .wikirefresh import wiki_merge
+
+    shards = sorted(Path(args.shards).glob("*.json"))
+    print("wiki merge:", wiki_merge(Http(min_interval=0.3, log=sys.stderr), CACHE, shards))
     return 0
 
 
@@ -130,7 +142,12 @@ def main(argv=None) -> int:
     c.set_defaults(fn=cmd_climate)
     w = sub.add_parser("wiki", help="refresh Wikipedia destination tables and Wikidata codes")
     w.add_argument("--interval", type=float, default=1.0)
+    w.add_argument("--shard", help="I/N: only this shard of the airport articles")
+    w.add_argument("--out", help="shard output file (with --shard)")
     w.set_defaults(fn=cmd_wiki)
+    wm = sub.add_parser("wiki-merge", help="merge wiki shard files into the caches and refresh Wikidata codes")
+    wm.add_argument("--shards", required=True)
+    wm.set_defaults(fn=cmd_wiki_merge)
     b = sub.add_parser("build", help="build web/data from the caches")
     b.add_argument("--force", action="store_true", help="write even if the QA gate fails")
     b.set_defaults(fn=cmd_build)

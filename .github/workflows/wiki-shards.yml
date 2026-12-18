@@ -1,0 +1,67 @@
+name: Wikipedia refresh (8 shards)
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e pipeline
+      - name: Fetch this shard of the airport articles
+        working-directory: pipeline
+        run: |
+          python -m routeatlas_pipeline airports
+          python -m routeatlas_pipeline wiki --shard ${{ matrix.shard }}/8 --out work/wiki-shard-${{ matrix.shard }}.json --interval 0.5
+      - name: Keep the shard (even if it stopped early)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-shard-${{ matrix.shard }}
+          path: pipeline/work/wiki-shard-${{ matrix.shard }}.json
+          retention-days: 3
+          if-no-files-found: ignore
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: data-build
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e pipeline
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wiki-shard-*
+          path: pipeline/work/shards
+          merge-multiple: true
+      - name: Merge shards and refresh Wikidata codes
+        working-directory: pipeline
+        run: python -m routeatlas_pipeline wiki-merge --shards work/shards
+      - name: Commit the caches
+        run: |
+          git config user.name "routeatlas-bot"
+          git config user.email "routeatlas-bot@users.noreply.github.com"
+          git add pipeline/cache/wiki_rows.json pipeline/cache/wiki_links.json pipeline/cache/wikidata.json
+          git commit -m "Refresh Wikipedia caches" || echo "no changes"
+          git pull --rebase
+          git push
