@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteAtlas</title>
+<meta name="claude:search" content="RouteAtlas is an interactive 3D globe of direct flights between the world's airports. Pick an airport to see every nonstop route drawn as animated arcs, which airlines fly each route, on which weekdays and in which months, with aircraft, typical times, filters, nearby airports and a climate explorer. It looks like a modern flight route map or airline route explorer with live day and night shading.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map" role="region" aria-label="Globe of flight routes"></div>
+
+<header class="topbar">
+  <a class="brand" href="#" aria-label="RouteAtlas home">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 19c6-9 16-12 24-8" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/><circle cx="27" cy="10.5" r="2.4" fill="var(--accent)"/></svg>
+    <span>RouteAtlas</span>
+  </a>
+  <form class="search" id="search" autocomplete="off" role="search">
+    <label class="field"><span>From</span><input id="from" name="from" placeholder="Airport, city or code" spellcheck="false" aria-autocomplete="list" aria-controls="suggest"></label>
+    <button type="button" class="icon" id="swap" title="Swap" aria-label="Swap from and to"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <label class="field"><span>To</span><input id="to" name="to" placeholder="Anywhere" spellcheck="false" aria-autocomplete="list" aria-controls="suggest"></label>
+    <div class="suggest" id="suggest" role="listbox" hidden></div>
+  </form>
+  <nav class="nav" aria-label="Views">
+    <a href="#climate" class="navbtn">Climate</a>
+    <a href="#updates" class="navbtn">Updates</a>
+    <button type="button" class="navbtn" id="unitsbtn" aria-haspopup="true">Units</button>
+    <a href="#credits" class="navbtn">Credits</a>
+  </nav>
+</header>
+
+<div class="filterbar" id="filterbar" aria-label="Filters"></div>
+
+<aside class="panel" id="panel" aria-live="polite">
+  <div class="sheet-handle" id="handle" aria-hidden="true"></div>
+  <div id="view"><p class="loading" id="loading">Loading routes… <span id="progress"></span></p></div>
+</aside>
+
+<div class="pop" id="pop" hidden></div>
+<div class="tip" id="tip" hidden></div>
+
+<div class="mapctl">
+  <button type="button" id="projbtn" class="navbtn" title="Switch between globe and flat map">Flat map</button>
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -27,4 +27,4 @@ jobs:
           pytest -q
       - name: Web unit tests
         run: |
-          if ls web/tests/*.test.js >/dev/null 2>&1; then node --test web/tests/; fi
+          if ls web/tests/*.test.js >/dev/null 2>&1; then node --test web/tests/*.test.js; fi
