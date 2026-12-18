@@ -37,8 +37,9 @@ export async function openApp(options = {}) {
     "manrope-latin-800-normal.woff2": "fonts/manrope-800.woff2", "space-grotesk-latin-600-normal.woff2": "fonts/space-grotesk-600.woff2" };
   await context.route("https://cdn.jsdelivr.net/**", (route) => {
     const local = CDN[route.request().url().split("/").pop()];
-    return local ? route.fulfill({ path: path.join(ROOT, "vendor", local) }) : route.abort();
+    return local && !options.blockLibs ? route.fulfill({ path: path.join(ROOT, "vendor", local) }) : route.abort();
   });
+  if (options.blockLibs) await context.route("**/vendor/**", (route) => route.abort());
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

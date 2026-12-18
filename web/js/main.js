@@ -24,6 +24,9 @@ const progress = $("#progress");
 const onPages = /\.github\.io$/.test(location.hostname);
 
 async function boot() {
+  if (!window.maplibregl || !window.topojson) {
+    throw new Error("RouteAtlas couldn't load the map library. Check your internet connection and reload the page.");
+  }
   const [db, world] = await Promise.all([
     loadCore(undefined, (n) => { progress.textContent = `${(n / 1048576).toFixed(1)} MB`; }),
     fetch("data/world.json").then((r) => r.json()),
@@ -156,6 +159,6 @@ function wireSheet() {
 
 boot().catch((e) => {
   const el = $("#loading");
-  if (el) { el.hidden = false; el.textContent = `Could not start: ${e.message}`; }
+  if (el) { el.hidden = false; el.textContent = /map library/.test(e.message) ? e.message : `Could not start: ${e.message}`; }
   throw e;
 });
