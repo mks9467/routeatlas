@@ -20,3 +20,38 @@ RLK: [NZ+]
 NZM: [NZ+]
 SLI: [AM+]
 LNE: [LA+]
+# Subsidiary and sister operators that fly under a parent airline's name on Wikipedia.
+EJU: [U2]          # easyJet Europe
+EZS: [U2]          # easyJet Switzerland
+WUK: [W6]          # Wizz Air UK
+WMT: [W6]          # Wizz Air Malta
+MAY: [FR]          # Malta Air (Ryanair)
+LDA: [FR]          # Lauda Europe (Ryanair)
+RUK: [FR]          # Ryanair UK
+RYS: [FR]          # Buzz (Ryanair)
+TRA: [HV, TO]      # Transavia
+TVF: [TO, HV]      # Transavia France
+NSZ: [DY, D8]      # Norwegian Air Sweden
+TVP: [QS]          # Smartwings Poland
+TVL: [QS]          # Smartwings Hungary
+TVQ: [QS]          # Smartwings Slovakia
+IBS: [I2, IB]      # Iberia Express
+ANE: [YW, IB]      # Air Nostrum (Iberia Regional)
+EFW: [BA]          # BA Euroflyer
+CFE: [CJ, BA]      # BA CityFlyer
+EWE: [EW]          # Eurowings Europe
+EWL: [EW]          # Eurowings Europe Malta
+OCN: [4Y, EW]      # Discover Airlines
+CLH: [CL, LH]      # Lufthansa CityLine
+DLA: [EN, LH]      # Air Dolomiti
+LHX: [LH]          # Lufthansa City Airlines
+SZS: [SK]          # SAS Connect
+BCY: [SK]          # CityJet flying for SAS
+KLC: [WA, KL]      # KLM Cityhopper
+HOP: [A5, AF]      # Air France Hop
+OAW: [2L, LX]      # Helvetic Airways (often for Swiss)
+ROU: [RV, AC]      # Air Canada Rouge
+ASA: [AS, HA]      # Alaska Airlines (Hawaiian flights since the merger)
+HAL: [HA]          # Hawaiian Airlines
+AKX: [EH, NH]      # ANA Wings
+TKJ: [VF, TK]      # AJet (Turkish Airlines)

@@ -40,8 +40,8 @@ function paint(p) {
       "circle-color": ["coalesce", ["get", "clim"], ["case", ["get", "sel"], p.route, ["get", "dest"], p.route, p.airport]],
       "circle-stroke-color": p.stroke,
       "circle-stroke-width": ["case", ["get", "sel"], 2, 0.8],
-      "circle-opacity": ["case", ["get", "dim"], 0.28, 1],
-      "circle-stroke-opacity": ["case", ["get", "dim"], 0.2, 1],
+      "circle-opacity": ["case", ["get", "dim"], 0.14, 1],
+      "circle-stroke-opacity": ["case", ["get", "dim"], 0.08, 1],
     },
   };
 }
@@ -105,16 +105,34 @@ export function createGlobe(el, db, world) {
       .slice(0, 160);
     const keep = new Set(want);
     for (const [c, m] of labels) if (!keep.has(c)) { m.remove(); labels.delete(c); }
+    const ordered = new Map();
     for (const c of want) {
       const sel = state.sel.has(c);
-      if (labels.has(c)) { labels.get(c).getElement().classList.toggle("sel", sel); continue; }
+      if (labels.has(c)) { labels.get(c).getElement().classList.toggle("sel", sel); ordered.set(c, labels.get(c)); continue; }
       const a = db.airports.get(c), el = document.createElement("div");
       el.className = sel ? "lbl sel" : "lbl";
       el.textContent = c;
-      labels.set(c, new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 5] }).setLngLat([a.lo, a.la]).addTo(map));
+      ordered.set(c, new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 5] }).setLngLat([a.lo, a.la]).addTo(map));
+    }
+    labels.clear();
+    for (const [c, m] of ordered) labels.set(c, m);
+  }
+  // Hide labels that would overlap a more important one (the list is already in importance order).
+  function cullLabels() {
+    const kept = [];
+    for (const m of labels.values()) {
+      const el = m.getElement();
+      el.style.visibility = "";
+      const r = el.getBoundingClientRect();
+      if (!r.width || kept.some((k) => r.left < k.right + 2 && r.right > k.left - 2 && r.top < k.bottom && r.bottom > k.top)) {
+        el.style.visibility = "hidden";
+      } else {
+        kept.push(r);
+      }
     }
   }
-  const refreshAirports = () => { map.getSource("airports")?.setData(airportFC()); refreshLabels(); };
+  map.on("moveend", cullLabels);
+  const refreshAirports = () => { map.getSource("airports")?.setData(airportFC()); refreshLabels(); requestAnimationFrame(cullLabels); };
 
   let last = 0, raf = 0;
   function tick(t) {

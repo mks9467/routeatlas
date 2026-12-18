@@ -69,13 +69,14 @@ def build_airlines(refs, links: dict, wd: dict, curated: dict):
         if brand:
             aid, parent, name, iata, icao, web = brand["id"], brand["parent"], brand["name"], None, None, None
         else:
-            codes = dict(wd.get(info.get("qid")) or {})
-            codes.update(curated["airlines"].get(canon or "", {}))
-            iata, icao = codes.get("airline_iata") or codes.get("iata"), codes.get("airline_icao") or codes.get("icao")
+            codes = wd.get(info.get("qid")) or {}
+            cur = curated["airlines"].get(canon or "", {})
+            iata = cur.get("iata") or codes.get("airline_iata")
+            icao = cur.get("icao") or codes.get("airline_icao")
             web, parent = codes.get("website"), None
             if not (isinstance(web, str) and re.match(r"^https?://[^\s<>\"']+$", web)):
                 web = None
-            name = codes.get("name") or (display_name(canon) if canon else text.strip())
+            name = cur.get("name") or (display_name(canon) if canon else text.strip())
             if iata and owner.get(iata, key) == key:
                 aid = iata
             elif icao and owner.get("~" + icao, key) == key:

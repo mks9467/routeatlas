@@ -65,3 +65,11 @@ def test_only_web_urls_kept_as_websites():
     airlines, _ = build_airlines([("Bad Air", "Bad Air"), ("Old Web Air", "Old Web Air")], links, wd, CURATED)
     assert airlines["ZZ"].website is None
     assert airlines["YY"].website == "http://example.org/"
+
+
+def test_airline_link_to_non_airline_entity_does_not_crash():
+    links = {"Some Airport": {"title": "Some Airport", "qid": "Q9"}}
+    wd = {"Q9": {"iata": ["SAP"], "icao": ["XSAP"], "airline_iata": None, "airline_icao": None, "website": None}}
+    airlines, resolve = build_airlines([("Some Airport", "Some Airport")], links, wd, CURATED)
+    aid = resolve("Some Airport", "Some Airport")
+    assert aid == "~SOME-AIRPORT" and airlines[aid].iata is None and airlines[aid].icao is None

@@ -95,7 +95,7 @@ def test_dep_time_clusters():
     legs = [leg("LHR", "JFK", gate("LHR", dt.datetime(d.year, d.month, d.day + i % 7, h, m)))
             for i, (h, m) in enumerate(times)]
     s = run(legs, week(d))[0]["LHR"]["JFK"]["*"]
-    assert s["dt"] == ["08:05", "18:00"]
+    assert s["dt"] == ["08:05", "13:00", "18:00"]   # each cluster holds at least 15% of departures
 
 
 def test_aircraft_shares_and_block_time():
@@ -125,14 +125,28 @@ def test_unknown_operator_ignored():
     assert "JFK" not in sched
 
 
-def test_observed_only_thresholds():
-    days = week(dt.date(2026, 9, 7), 2)
-    dates = [days[0], days[2], days[9]]
+def test_observed_only_rules():
+    days = week(dt.date(2026, 9, 7), 3)
+    dates = [days[0], days[2], days[9], days[16]]                      # 4 dates across 3 weeks
+    rts = routes(**{"DXB|JFK": None})
+    rts.pop("DXB|JFK")
+    rts[("DXB", "JFK")] = Route("DXB", "JFK", {"BA": CarrierInfo()})   # BA is listed at both LHR and DXB
     legs = [leg("LHR", "DXB", gate("LHR", dt.datetime(x.year, x.month, x.day, 14))) for x in dates]
-    _, _, observed_only, _ = run(legs, days)
+    _, _, observed_only, _ = run(legs, days, rts)
     assert observed_only == {("DXB", "LHR"): {"BA"}}
-    _, _, observed_only, _ = run(legs[:2], days)
-    assert observed_only == {}
+    # too few weeks
+    assert run(legs[:3], days, rts)[2] == {}
+    # business jets do not count
+    jets = [leg("LHR", "DXB", gate("LHR", dt.datetime(x.year, x.month, x.day, 14)), actype="C68A") for x in dates]
+    assert run(jets, days, rts)[2] == {}
+    # the airline must already serve both airports on Wikipedia
+    assert run(legs, days)[2] == {}
+
+
+def test_unlisted_airline_on_listed_route_is_ignored():
+    off = gate("ORD", dt.datetime(2026, 9, 8, 7, 0))
+    sched, *_ = run([leg("ORD", "SLC", off, op="DAL", fno="99", actype="A321")], week(dt.date(2026, 9, 7)))
+    assert "ORD" not in sched
 
 
 def test_not_seen_requires_coverage():
@@ -179,3 +193,19 @@ def test_infer_ends_from_callsign():
     other = leg(None, "BOS", base + dt.timedelta(days=4), ps=True)
     out = infer_ends(full + [half, other])
     assert out[2].dep == "LHR" and out[3].dep is None
+
+
+def test_unsampled_cells_filled_from_neighbouring_months():
+    # sampled: a full week in each of May, June and July, except June's Thursday is missing from the archive
+    days = week(dt.date(2026, 5, 11)) + [d for d in week(dt.date(2026, 6, 8)) if d.weekday() != 3] + week(dt.date(2026, 7, 13))
+    legs = [leg("LHR", "JFK", gate("LHR", dt.datetime(x.year, x.month, x.day, 9))) for x in days]
+    g = run(legs, days)[0]["LHR"]["JFK"]["*"]["g"]
+    assert g[4] == 127 and g[6] == 127
+    assert g[5] == 127          # June Thursday never sampled: taken from May and July
+
+
+def test_unsampled_cell_stays_off_when_neighbours_disagree():
+    days = week(dt.date(2026, 5, 11)) + [d for d in week(dt.date(2026, 6, 8)) if d.weekday() != 3] + week(dt.date(2026, 7, 13))
+    legs = [leg("LHR", "JFK", gate("LHR", dt.datetime(x.year, x.month, x.day, 9))) for x in days if not (x.month == 7 and x.weekday() == 3)]
+    g = run(legs, days)[0]["LHR"]["JFK"]["*"]["g"]
+    assert not g[5] & (1 << 3)

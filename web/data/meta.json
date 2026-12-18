@@ -1,0 +1,64 @@
+{
+ "built": "2026-12-18T03:24:02+00:00",
+ "counts": {
+  "airlines": 1017,
+  "airports": 4168,
+  "carrier_routes": 57447,
+  "routes": 35833,
+  "scheduled_routes": 30658
+ },
+ "next": "2027-01-01",
+ "schedule": {
+  "days": 84,
+  "from": "2025-12-08",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "to": "2026-12-16",
+  "weeks": 13
+ },
+ "sources": {
+  "NASA POWER": {
+   "date": "2001–2025 climatology",
+   "license": "Public domain",
+   "url": "https://power.larc.nasa.gov/"
+  },
+  "Natural Earth": {
+   "date": "v5",
+   "license": "Public domain",
+   "url": "https://www.naturalearthdata.com/"
+  },
+  "OurAirports": {
+   "date": "2026-12-18",
+   "license": "Public domain",
+   "url": "https://ourairports.com/data/"
+  },
+  "Wikidata": {
+   "date": "2026-12-18",
+   "license": "CC0 1.0",
+   "url": "https://www.wikidata.org/"
+  },
+  "Wikipedia": {
+   "date": "2026-12-18",
+   "license": "CC BY-SA 4.0",
+   "url": "https://en.wikipedia.org/"
+  },
+  "adsb.lol": {
+   "date": "2026-12-16",
+   "license": "ODbL 1.0",
+   "url": "https://www.adsb.lol/"
+  }
+ },
+ "version": "2026-12-18.1"
+}

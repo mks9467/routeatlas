@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter, defaultdict
 from dataclasses import replace
 from functools import lru_cache
@@ -15,13 +16,18 @@ from .legs import Leg
 TAXI_OUT_MIN = 15        # takeoff happens about this long after the scheduled gate departure
 TAXI_TOTAL_MIN = 20      # added to airborne time to approximate gate-to-gate block time
 CLUSTER_MIN = 20
-CLUSTER_SHARE = 0.25
+CLUSTER_SHARE = 0.15
 AC_SHARE = 0.10
 RECENT_WEEKS = 4
 NOT_SEEN_WEEKS = 6
 COVERAGE_MIN = 0.5
 COVERAGE_MIN_ROUTES = 2
-OBS_ONLY_DATES, OBS_ONLY_WEEKS = 3, 2
+OBS_ONLY_DATES, OBS_ONLY_WEEKS = 4, 3
+AIRLINER_SHARE = 0.8
+# Airliner and regional types; business jets and light aircraft (NetJets and the like) never make a route.
+AIRLINER = re.compile(r"^(A3\d\d|A3[0-9][A-Z0-9N]|A[12]\dN|A31[89]|A3[2-4]\d|A35K|A388|B3[789X]M|B7[0-9][0-9A-Z]|BCS[13]|"
+                      r"E1[79]\d|E2[79]\d|E75[LS]|CRJ\w|AT[4-7]\d|DH8\w|SU95|C919|ARJ\w|F[17]0|F100|B712|MD[89]\w|"
+                      r"RJ\w\w|SF34|D328|J328|L410|DHC6|B190|JS41|C208|Y12|MA60)$")
 STITCH_GAP_S = 3 * 3600
 
 
@@ -85,6 +91,11 @@ def _stats(recs: list[tuple], recent: list, denom: Counter) -> dict:
         den = denom.get((m, w), 0)
         if den == 0 or n / den >= 0.5:
             g[m - 1] |= 1 << w
+    observed = list(g)
+    for m in range(12):          # a weekday never sampled in a month: take it from both neighbouring months
+        for w in range(7):
+            if not denom.get((m + 1, w)) and observed[(m - 1) % 12] & (1 << w) and observed[(m + 1) % 12] & (1 << w):
+                g[m] |= 1 << w
     recent_set = set(recent)
     nweeks = max(1, len(recent))
     need = 2 if len(recent) >= RECENT_WEEKS else max(1, ceil(nweeks / 2))
@@ -115,6 +126,10 @@ def aggregate(legs, sampled_days, tz: dict, routes: dict, airlines: dict, operat
             by_icao[a.icao].append(aid)
     known_ops = set(by_icao) | set(operators)
     listed = {pair: set(r.carriers) for pair, r in routes.items()}
+    serves: dict[str, set] = defaultdict(set)
+    for (a, b), carriers in listed.items():
+        for al in carriers:
+            serves[al].update((a, b))
 
     obs: dict[tuple, list] = defaultdict(list)
     candidates: dict[tuple, dict] = defaultdict(lambda: {"dates": set(), "dirs": defaultdict(list)})
@@ -129,6 +144,8 @@ def aggregate(legs, sampled_days, tz: dict, routes: dict, airlines: dict, operat
         if pair in listed:
             on_route = listed[pair]
             hit = [c for c in direct if c in on_route] or [c for c in operators.get(leg.operator, []) if c in on_route]
+            if not hit:
+                continue            # charter, cargo, wet lease or private: not one of the listed airlines
             obs[(leg.dep, leg.arr, "*")].append(rec)
             if len(hit) == 1:
                 obs[(leg.dep, leg.arr, hit[0])].append(rec)
@@ -141,7 +158,10 @@ def aggregate(legs, sampled_days, tz: dict, routes: dict, airlines: dict, operat
 
     observed_only: dict[tuple, set] = defaultdict(set)
     for (pair, al), c in sorted(candidates.items()):
-        if len(c["dates"]) >= OBS_ONLY_DATES and len({_week(d) for d in c["dates"]}) >= OBS_ONLY_WEEKS:
+        types = [r[3] for recs in c["dirs"].values() for r in recs if r[3]]
+        airliners = sum(1 for t in types if AIRLINER.match(t))
+        if (len(c["dates"]) >= OBS_ONLY_DATES and len({_week(d) for d in c["dates"]}) >= OBS_ONLY_WEEKS
+                and len(types) >= 3 and airliners >= AIRLINER_SHARE * len(types) and set(pair) <= serves.get(al, set())):
             observed_only[pair].add(al)
             for (dep, arr), recs in c["dirs"].items():
                 obs[(dep, arr, "*")].extend(recs)
