@@ -34,7 +34,8 @@ def setup(tmp_path):
           "Q8685": {"iata": ["JFK"], "icao": ["KJFK"]}, "Q8691": {"iata": ["LHR"], "icao": ["EGLL"]},
           "Q8703": {"iata": ["LGW"], "icao": ["EGKK"]}}
     for name, data in (("wiki_rows.json", rows), ("wiki_links.json", links), ("wikidata.json", wd),
-                       ("climate.json", {"LHR": [[7.0, 1.0, 68, 75]] * 12})):
+                       ("climate.json", {"LHR": {"g": 25.0, "t": [10.0] * 12, "r": [6.0] * 12, "p": [2.0] * 12, "c": [70.0] * 12},
+                                         "LGW": [[0, 0, 0, 0]] * 12})):
         (cache / name).write_text(json.dumps(data))
     return work, cache, out
 
@@ -55,7 +56,9 @@ def test_run_build_writes_contract(tmp_path):
     report = (tmp_path / "qa.md").read_text()
     assert "Atlantis" in report and "Result: OK" in report
     assert json.loads((cache / "route_codes.json").read_text()) == ["JFK", "LGW", "LHR"]
-    assert len(json.loads((out / "climate.json").read_text())["LHR"]) == 48
+    clim = json.loads((out / "climate.json").read_text())
+    assert len(clim["LHR"]) == 48 and clim["LHR"][:4] == [13.0, 7.0, 62, 70]
+    assert "LGW" not in clim   # entries in the old cache format are ignored until refetched
     meta = json.loads((out / "meta.json").read_text())
     assert meta["sources"]["Wikipedia"]["license"] == "CC BY-SA 4.0"
 

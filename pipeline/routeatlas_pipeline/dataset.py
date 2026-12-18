@@ -116,7 +116,11 @@ def run_build(work_dir, cache_dir, curated_dir, out_dir, report_path, force: boo
     ctx = assemble(work_dir, cache_dir, curated_dir)
     all_airports, countries, airlines, routes = ctx["all_airports"], ctx["countries"], ctx["airlines"], ctx["routes"]
     unresolved, wiki_dates = ctx["unresolved"], ctx["wiki_dates"]
-    climate = _read(cache_dir / "climate.json", {})
+    from .climate import normals
+
+    climate = {code: normals(e, all_airports[code].elevation_ft)
+               for code, e in _read(cache_dir / "climate.json", {}).items()
+               if isinstance(e, dict) and code in all_airports}
     blob = _read(cache_dir / "schedules.json", None)
     apply_schedule_blob(routes, blob)
 
