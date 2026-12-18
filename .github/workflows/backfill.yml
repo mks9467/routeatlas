@@ -22,7 +22,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -e pipeline
       - id: d
-        run: echo "days=$(python -m routeatlas_pipeline dates --backfill ${{ inputs.months }})" >> "$GITHUB_OUTPUT"
+        env:
+          MONTHS: ${{ inputs.months }}
+        run: echo "days=$(python -m routeatlas_pipeline dates --backfill "$MONTHS")" >> "$GITHUB_OUTPUT"
   adsb-day:
     needs: dates
     uses: ./.github/workflows/adsb-day.yml

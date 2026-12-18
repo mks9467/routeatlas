@@ -76,3 +76,10 @@ def test_wikipedia_is_sharded_before_build():
     build_steps = " ".join(s.get("run", "") for s in load("build-data.yml")["jobs"]["build"]["steps"])
     assert "routeatlas_pipeline wiki " not in build_steps and "wiki-merge" not in build_steps
     assert not (WF / "wiki.yml").exists()
+
+
+def test_workflow_inputs_are_not_spliced_into_shell():
+    for f in WF.glob("*.yml"):
+        for job in load(f.name)["jobs"].values():
+            for step in job.get("steps", []):
+                assert "${{ inputs." not in step.get("run", ""), f"{f.name}: pass inputs through env"
