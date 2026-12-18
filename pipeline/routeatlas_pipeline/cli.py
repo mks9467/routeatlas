@@ -58,6 +58,16 @@ def cmd_climate(args) -> int:
     return 0
 
 
+def cmd_wiki(args) -> int:
+    from .wikirefresh import wiki_refresh
+
+    _, chosen, _ = load_selected_airports(route_codes_from_cache())
+    titles = {code: a.wiki_title for code, a in chosen.items() if a.wiki_title}
+    summary = wiki_refresh(Http(min_interval=args.interval), titles, CACHE)
+    print("wiki:", summary)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -65,6 +75,9 @@ def main(argv=None) -> int:
     c = sub.add_parser("climate", help="fetch NASA POWER normals for new airports")
     c.add_argument("--interval", type=float, default=1.0)
     c.set_defaults(fn=cmd_climate)
+    w = sub.add_parser("wiki", help="refresh Wikipedia destination tables and Wikidata codes")
+    w.add_argument("--interval", type=float, default=1.0)
+    w.set_defaults(fn=cmd_wiki)
     args = ap.parse_args(argv)
     return args.fn(args)
 
