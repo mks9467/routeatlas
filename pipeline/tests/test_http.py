@@ -97,3 +97,14 @@ def test_open_stream_reads_body():
             assert f.read() == b"abc" * 1000
     finally:
         srv.close()
+
+
+def test_retry_logged():
+    import io
+    log = io.StringIO()
+    srv = _Server([(429, {"retry-after": "0"}, b"x"), (200, {}, b"[]")])
+    try:
+        Http(min_interval=0, sleep=lambda s: None, log=log).get_json(srv.url)
+        assert "429" in log.getvalue()
+    finally:
+        srv.close()

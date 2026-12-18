@@ -128,3 +128,10 @@ def test_wikidata_codes():
     assert out["Q8691"]["iata"] == ["LHR"] and out["Q8691"]["icao"] == ["EGLL"]
     assert out["Q9531"]["airline_iata"] == "BA" and out["Q9531"]["airline_icao"] == "BAW"
     assert out["Q9531"]["website"] == "https://www.britishairways.com/"
+
+
+def test_refresh_checkpoints_every_10_batches():
+    seen = []
+    titles = [f"Airport {i}" for i in range(450)]  # 23 content batches of 20
+    refresh_cache(FakeHttp(content_or_revisions(9)), {}, titles, checkpoint=lambda out: seen.append(len(out)))
+    assert len(seen) == 2 and seen[0] >= 200

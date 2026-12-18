@@ -21,13 +21,14 @@ class HttpError(Exception):
 
 class Http:
     def __init__(self, user_agent: str = UA, min_interval: float = 1.0, max_tries: int = 10,
-                 timeout: float = 120.0, sleep: Callable[[float], None] = time.sleep):
+                 timeout: float = 120.0, sleep: Callable[[float], None] = time.sleep, log=None):
         self.user_agent = user_agent
         self.min_interval = min_interval
         self.max_tries = max_tries
         self.timeout = timeout
         self._sleep = sleep
         self._last = 0.0
+        self.log = log
 
     def _pace(self) -> None:
         wait = self._last + self.min_interval - time.monotonic()
@@ -54,7 +55,11 @@ class Http:
                 if attempt == self.max_tries:
                     raise HttpError(None, url, str(e)) from e
             if attempt < self.max_tries:
-                self._sleep(base + 5.0 * attempt)
+                wait = min(base + 5.0 * attempt, 120.0)
+                if self.log is not None:
+                    print(f"retry {attempt}/{self.max_tries} after HTTP {last_status} in {wait:.0f}s: {url[:90]}",
+                          file=self.log, flush=True)
+                self._sleep(wait)
         raise HttpError(last_status, url, f"after {self.max_tries} tries")
 
     @staticmethod

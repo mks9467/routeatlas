@@ -24,7 +24,8 @@ def wiki_refresh(http, titles_by_iata: dict[str, str], cache_dir, log=sys.stderr
     cache_dir = Path(cache_dir)
     rows_path, links_path, wd_path = (cache_dir / n for n in ("wiki_rows.json", "wiki_links.json", "wikidata.json"))
 
-    rows = refresh_cache(http, _read(rows_path, {}), sorted(set(titles_by_iata.values())), log=log)
+    rows = refresh_cache(http, _read(rows_path, {}), sorted(set(titles_by_iata.values())), log=log,
+                         checkpoint=lambda partial: _write(rows_path, partial))
     _write(rows_path, rows)
 
     links = _read(links_path, {})

@@ -63,7 +63,7 @@ def cmd_wiki(args) -> int:
 
     _, chosen, _ = load_selected_airports(route_codes_from_cache())
     titles = {code: a.wiki_title for code, a in chosen.items() if a.wiki_title}
-    summary = wiki_refresh(Http(min_interval=args.interval), titles, CACHE)
+    summary = wiki_refresh(Http(min_interval=args.interval, max_tries=25, log=sys.stderr), titles, CACHE)
     print("wiki:", summary)
     return 0
 

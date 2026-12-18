@@ -18,7 +18,9 @@ def _chunks(xs: list, n: int):
 def fetch_revisions(http, titles, log=sys.stderr) -> dict[str, dict]:
     """requested title -> {"title": canonical, "revid", "ts": YYYY-MM-DD, "qid"}; missing pages omitted."""
     out: dict[str, dict] = {}
-    for batch in _chunks(sorted(set(titles)), 50):
+    for n, batch in enumerate(_chunks(sorted(set(titles)), 50), 1):
+        if n % 10 == 0:
+            print(f"revisions batch {n}", file=log, flush=True)
         try:
             d = http.get_json(API, {
                 "action": "query", "prop": "revisions|pageprops", "rvprop": "ids|timestamp",
@@ -59,7 +61,7 @@ def fetch_wikitext(http, titles, batch_size: int = 20) -> dict[str, str]:
     return out
 
 
-def refresh_cache(http, cache: dict, titles, log=sys.stderr) -> dict:
+def refresh_cache(http, cache: dict, titles, log=sys.stderr, checkpoint=None) -> dict:
     """Update {canonical: {"revid","ts","rows"}} for the given titles; keep cached rows on errors."""
     out = {k: v for k, v in cache.items() if not k.startswith("_")}
     title_map = dict(cache.get("_titles", {}))
@@ -90,6 +92,8 @@ def refresh_cache(http, cache: dict, titles, log=sys.stderr) -> dict:
                           "rows": [list(astuple(r)) for r in parse_destinations(texts[title])]}
         if n % 10 == 0:
             print(f"wikitext {min(n * 20, len(todo))}/{len(todo)}", file=log, flush=True)
+            if checkpoint:
+                checkpoint({**out, "_titles": title_map})
     out["_titles"] = title_map
     if errors:
         out["_errors"] = errors
