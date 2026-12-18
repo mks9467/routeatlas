@@ -1,0 +1,9 @@
+"id","ident","type","name","latitude_deg","longitude_deg","elevation_ft","continent","iso_country","iso_region","municipality","scheduled_service","icao_code","iata_code","gps_code","local_code","home_link","wikipedia_link","keywords"
+2434,"EGLL","large_airport","London Heathrow Airport",51.470748,-0.459909,83,"EU","GB","GB-ENG","London","yes","EGLL","LHR","EGLL",,"http://www.heathrow.com/","https://en.wikipedia.org/wiki/Heathrow_Airport","LON, Londres"
+3622,"KJFK","large_airport","John F Kennedy International Airport",40.639447,-73.779317,13,"NA","US","US-NY","New York","yes","KJFK","JFK","KJFK","JFK",,"https://en.wikipedia.org/wiki/John_F._Kennedy_International_Airport",
+90001,"XXHP","heliport","Example City Heliport",51.5,-0.1,10,"EU","GB","GB-ENG","London","yes",,"XXH",,,,,
+90002,"CLSD","closed","Old Closed Airport",52.0,0.0,50,"EU","GB","GB-ENG","Somewhere","yes",,"CLS",,,,,
+90003,"NOSX","small_airport","No Code Field",53.0,-1.0,100,"EU","GB","GB-ENG","Nowhere","yes",,,,,,,
+4439,"LPAZ","medium_airport","Santa Maria Airport",36.97140121459961,-25.17060089111328,308,"EU","PT","PT-20","Vila do Porto","no","LPAZ","SMA","LPAZ",,,"https://en.wikipedia.org/wiki/Santa_Maria_Airport_(Azores)",
+308285,"MX-0014","small_airport","Aerodromo de San Miguel de Allende",20.907674,-100.703135,6682,"NA","MX","MX-GUA","San Miguel de Allende","no",,,"MX97","SMA",,"https://es.wikipedia.org/wiki/Aer%C3%B3dromo",
+2429,"EGKK","large_airport","London Gatwick Airport",51.148102,-0.190278,202,"EU","GB","GB-ENG","London","yes","EGKK","LGW","EGKK",,,"https://en.wikipedia.org/wiki/Gatwick_Airport",

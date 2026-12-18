@@ -1,0 +1,29 @@
+# IATA metropolitan-area codes used for "all airports" search entries.
+# A metro code may equal one member's own airport code (e.g. SHA, IST, DXB); they are different kinds of entries.
+LON: {name: London, airports: [LHR, LGW, STN, LTN, LCY, SEN]}
+NYC: {name: New York, airports: [JFK, LGA, EWR]}
+PAR: {name: Paris, airports: [CDG, ORY, BVA]}
+TYO: {name: Tokyo, airports: [HND, NRT]}
+CHI: {name: Chicago, airports: [ORD, MDW]}
+WAS: {name: Washington, airports: [IAD, DCA, BWI]}
+MIL: {name: Milan, airports: [MXP, LIN, BGY]}
+ROM: {name: Rome, airports: [FCO, CIA]}
+MOW: {name: Moscow, airports: [SVO, DME, VKO, ZIA]}
+SAO: {name: São Paulo, airports: [GRU, CGH, VCP]}
+BUE: {name: Buenos Aires, airports: [EZE, AEP]}
+STO: {name: Stockholm, airports: [ARN, BMA, NYO, VST]}
+OSA: {name: Osaka, airports: [KIX, ITM, UKB]}
+SEL: {name: Seoul, airports: [ICN, GMP]}
+BJS: {name: Beijing, airports: [PEK, PKX]}
+SHA: {name: Shanghai, airports: [PVG, SHA]}
+YTO: {name: Toronto, airports: [YYZ, YTZ]}
+RIO: {name: Rio de Janeiro, airports: [GIG, SDU]}
+IST: {name: Istanbul, airports: [IST, SAW]}
+BKK: {name: Bangkok, airports: [BKK, DMK]}
+JKT: {name: Jakarta, airports: [CGK, HLP]}
+DXB: {name: Dubai, airports: [DXB, DWC]}
+REK: {name: Reykjavík, airports: [KEF, RKV]}
+OSL: {name: Oslo, airports: [OSL, TRF, RYG]}
+DFW: {name: Dallas, airports: [DFW, DAL]}
+HOU: {name: Houston, airports: [IAH, HOU]}
+BHZ: {name: Belo Horizonte, airports: [CNF, PLU]}
