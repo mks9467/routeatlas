@@ -1,5 +1,5 @@
 // A direct route between two places: who flies it, on which weekdays and in which months.
-import { html, raw, on } from "../ui.js";
+import { html, raw, on, safeUrl } from "../ui.js";
 import { routeBetween } from "../data.js";
 import { carrierPasses } from "../filters.js";
 import { nearby } from "../nearby.js";
@@ -88,7 +88,7 @@ function carrierCard(ctx, c, stats, single) {
         ${s.bt ? html`<dt>Flight time</dt><dd>${fmtDur(s.bt)}</dd>` : ""}
         ${s.ls ? html`<dt>Last seen</dt><dd>${dateText(s.ls)}</dd>` : ""}
       </dl>`}
-    ${l.web ? html`<div class="links"><a href="${l.web}" target="_blank" rel="noopener">${l.n} website</a></div>` : ""}
+    ${safeUrl(l.web) ? html`<div class="links"><a href="${safeUrl(l.web)}" target="_blank" rel="noopener">${l.n} website</a></div>` : ""}
   </div>`;
 }
 

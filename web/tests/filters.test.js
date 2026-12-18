@@ -68,3 +68,11 @@ test("serialize round trip", () => {
   assert.equal(serialize(defaultFilters()), "");
   assert.deepEqual(parse(""), defaultFilters());
 });
+
+test("sanitize repairs whatever was saved in the browser", async () => {
+  const { sanitize } = await import("../js/filters.js");
+  assert.deepEqual(sanitize(null), defaultFilters());
+  assert.deepEqual(sanitize({ incl: "BA", alliance: 3, days: ["x", 5], dur: "long" }), { ...defaultFilters(), days: [5] });
+  const good = { ...defaultFilters(), excl: ["FR"], lowcost: "only" };
+  assert.deepEqual(sanitize(good), good);
+});

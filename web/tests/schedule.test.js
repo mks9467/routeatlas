@@ -52,3 +52,10 @@ test("aircraft families", () => {
   assert.equal(aircraftFamily("ZZZZ"), "ZZZZ");
   assert.equal(acText([["B77W", 0.6], ["A35K", 0.4]]), "Boeing 777 60%, Airbus A350 40%");
 });
+
+test("safeUrl keeps only web links", async () => {
+  const { safeUrl } = await import("../js/ui.js");
+  assert.equal(safeUrl("https://www.britishairways.com/"), "https://www.britishairways.com/");
+  assert.equal(safeUrl("javascript:alert(1)"), null);
+  assert.equal(safeUrl(undefined), null);
+});

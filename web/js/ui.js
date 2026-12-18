@@ -33,3 +33,5 @@ export function store(key, value) {
   } catch { return null; }
   return value;
 }
+
+export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s<>"']+$/i.test(u) ? u : null);

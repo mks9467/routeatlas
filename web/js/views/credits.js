@@ -1,5 +1,5 @@
 // Where every piece of data comes from, and how accurate it is.
-import { html } from "../ui.js";
+import { html, safeUrl } from "../ui.js";
 import { dateText, mount } from "./common.js";
 
 const NOTES = {
@@ -20,7 +20,7 @@ export function render(el, ctx) {
     <div class="list">${Object.entries(src).map(([name, s]) => html`<div class="card">
       <h3>${name}</h3><p class="sub" style="margin:2px 0 6px">${NOTES[name] || ""}</p>
       <dl class="kv"><dt>Licence</dt><dd>${s.license}</dd><dt>As of</dt><dd>${/^\d{4}-\d\d-\d\d$/.test(s.date || "") ? dateText(s.date) : s.date || "—"}</dd>
-      <dt>Link</dt><dd><a href="${s.url}" target="_blank" rel="noopener">${s.url}</a></dd></dl></div>`)}</div>
+      <dt>Link</dt><dd>${safeUrl(s.url) ? html`<a href="${safeUrl(s.url)}" target="_blank" rel="noopener">${s.url}</a>` : "—"}</dd></dl></div>`)}</div>
     <div class="section"><h2>How accurate is it?</h2>
       <p class="note">Route lists are only as current as the Wikipedia articles they come from; each airport shows when its article was last edited.
         Weekdays and months come from flights actually observed in sample weeks, so rare or new flights can be missing,

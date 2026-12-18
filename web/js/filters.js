@@ -95,3 +95,24 @@ export function parse(str) {
   if (p.get("ns") === "0") f.notSeen = false;
   return f;
 }
+
+// Repair a filter object read back from storage: anything malformed falls back to its default.
+export function sanitize(saved) {
+  const d = defaultFilters();
+  if (!saved || typeof saved !== "object") return d;
+  const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  const ints = (v, lo, hi) => (Array.isArray(v) ? v.filter((x) => Number.isInteger(x) && x >= lo && x <= hi) : []);
+  const range = (v, def) => (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? [v[0], v[1]] : def);
+  const pick = (v, allowed, def) => (allowed.includes(v) ? v : def);
+  const st = saved.status && typeof saved.status === "object" ? saved.status : {};
+  return {
+    incl: strings(saved.incl), excl: strings(saved.excl),
+    alliance: pick(saved.alliance, ["any", "star", "oneworld", "skyteam", "none"], d.alliance),
+    countries: strings(saved.countries), continents: strings(saved.continents),
+    dur: range(saved.dur, d.dur), dist: range(saved.dist, d.dist),
+    days: ints(saved.days, 0, 6), months: ints(saved.months, 1, 12), aircraft: strings(saved.aircraft),
+    status: { year: st.year !== false, seasonal: st.seasonal !== false, charter: st.charter !== false },
+    lowcost: pick(saved.lowcost, ["any", "only", "exclude"], d.lowcost),
+    observedOnly: saved.observedOnly !== false, notSeen: saved.notSeen !== false,
+  };
+}

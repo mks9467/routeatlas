@@ -3,7 +3,7 @@ import { loadCore, loadSchedules, routeBetween } from "./data.js";
 import { createGlobe } from "./globe.js";
 import { buildIndex } from "./search.js";
 import { area } from "./nearby.js";
-import { defaultFilters, parse as parseFilters, serialize } from "./filters.js";
+import { parse as parseFilters, sanitize, serialize } from "./filters.js";
 import { defaultUnits, fmtDist, fmtDur } from "./units.js";
 import { parse, toHash } from "./router.js";
 import { $, esc, store } from "./ui.js";
@@ -32,7 +32,7 @@ async function boot() {
   const saved = onPages && location.search ? parseFilters(location.search.slice(1)) : store("filters");
   const ctx = {
     db, globe, idx: buildIndex(db),
-    filters: { ...defaultFilters(), ...(saved || {}) },
+    filters: sanitize(saved),
     units: { ...defaultUnits(navigator.language), ...(store("units") || {}) },
     nearby: { on: false, km: 100, ...(store("nearby") || {}) },
     ui: { tab: "dest", sort: "name" },

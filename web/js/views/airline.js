@@ -1,5 +1,5 @@
 // An airline's network: every route it flies and its biggest airports.
-import { html, on } from "../ui.js";
+import { html, on, safeUrl } from "../ui.js";
 import { mount, ALLIANCE } from "./common.js";
 
 export function render(el, ctx, v) {
@@ -23,7 +23,7 @@ export function render(el, ctx, v) {
       <div class="stat"><b>${new Set([...counts.keys()].map((c) => db.airports.get(c)?.cc)).size}</b><span>countries</span></div>
     </div>
     ${brands.length ? html`<p class="note">Includes ${brands.map((b) => b.n).join(", ")}.</p>` : ""}
-    ${l.web ? html`<div class="links"><a href="${l.web}" target="_blank" rel="noopener">Website</a></div>` : ""}
+    ${safeUrl(l.web) ? html`<div class="links"><a href="${safeUrl(l.web)}" target="_blank" rel="noopener">Website</a></div>` : ""}
     <div class="section"><h2>Airports by number of routes</h2><div class="list">${hubs.slice(0, 200).map(([c, n]) => html`
       <button class="row" data-goto="${c}"><span class="code">${c}</span><span class="name">${db.airports.get(c)?.m || c}</span>
         <span class="right">${n} ${n === 1 ? "route" : "routes"}</span></button>`)}</div></div>`.s);
