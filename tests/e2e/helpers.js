@@ -10,10 +10,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../w
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".woff2": "font/woff2", ".pbf": "application/x-protobuf", ".png": "image/png", ".svg": "image/svg+xml" };
 
-export async function startServer(root = ROOT) {
+const FIXTURES = path.join(ROOT, "tests", "fixtures");
+
+export async function startServer(root = ROOT, fixtures = true) {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
     let file = path.join(root, url.endsWith("/") ? url + "index.html" : url);
+    if (fixtures && url.startsWith("/data/") && fs.existsSync(path.join(FIXTURES, url))) file = path.join(FIXTURES, url);
     if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
     fs.createReadStream(file).pipe(res);
@@ -23,7 +26,7 @@ export async function startServer(root = ROOT) {
 }
 
 export async function openApp(options = {}) {
-  const { server, url } = await startServer();
+  const { server, url } = await startServer(ROOT, options.fixtures !== false);
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const context = await browser.newContext({ viewport: options.viewport || { width: 1440, height: 900 },
     deviceScaleFactor: 1, reducedMotion: options.reducedMotion || "no-preference", colorScheme: options.colorScheme || "light" });
