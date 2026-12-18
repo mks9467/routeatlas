@@ -1,0 +1,39 @@
+name: Refresh data
+on:
+  schedule:
+    - cron: "17 3 1,15 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  dates:
+    runs-on: ubuntu-latest
+    outputs:
+      days: ${{ steps.d.outputs.days }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e pipeline
+      - id: d
+        run: echo "days=$(python -m routeatlas_pipeline dates --latest)" >> "$GITHUB_OUTPUT"
+  adsb-day:
+    needs: dates
+    uses: ./.github/workflows/adsb-day.yml
+    with:
+      days: ${{ needs.dates.outputs.days }}
+      max-parallel: 7
+  build:
+    needs: adsb-day
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/build-data.yml
+  pages:
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    uses: ./.github/workflows/pages.yml

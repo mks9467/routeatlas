@@ -1,0 +1,48 @@
+name: Build data (reusable)
+on:
+  workflow_call:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e pipeline
+      - name: Download stored legs and drop ones older than 400 days
+        run: |
+          mkdir -p pipeline/work/legs
+          gh release download legs-store --pattern 'legs-*.csv.gz' --dir pipeline/work/legs || true
+          cutoff=$(date -u -d '400 days ago' +%F)
+          for f in pipeline/work/legs/legs-*.csv.gz; do
+            [ -e "$f" ] || continue
+            day=$(basename "$f" .csv.gz); day=${day#legs-}
+            if [[ "$day" < "$cutoff" ]]; then
+              gh release delete-asset legs-store "$(basename "$f")" -y || true
+              rm -f "$f"
+            fi
+          done
+      - name: Refresh sources and build
+        working-directory: pipeline
+        run: |
+          python -m routeatlas_pipeline airports
+          python -m routeatlas_pipeline wiki --interval 0.5
+          python -m routeatlas_pipeline aggregate --legs work/legs
+          python -m routeatlas_pipeline climate --interval 0.5
+          python -m routeatlas_pipeline build
+      - name: Commit the new data
+        run: |
+          git config user.name "routeatlas-bot"
+          git config user.email "routeatlas-bot@users.noreply.github.com"
+          git add web/data pipeline/cache reports
+          git commit -m "Data refresh $(date -u +%F)" || echo "no changes"
+          git pull --rebase
+          git push

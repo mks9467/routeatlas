@@ -110,6 +110,17 @@ def cmd_aggregate(args) -> int:
     return run_aggregate(WORK, CACHE, ROOT / "pipeline" / "curated", Path(args.legs))
 
 
+def cmd_dates(args) -> int:
+    import datetime as dt
+
+    from .adsb.dates import backfill_dates, latest_week
+
+    today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    days = backfill_dates(today, args.backfill) if args.backfill else latest_week(today)
+    print(json.dumps([d.isoformat() for d in days]))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -131,6 +142,11 @@ def main(argv=None) -> int:
     g = sub.add_parser("aggregate", help="turn legs-*.csv.gz files into cache/schedules.json")
     g.add_argument("--legs", required=True)
     g.set_defaults(fn=cmd_aggregate)
+    t = sub.add_parser("dates", help="print the archive days to process as JSON")
+    t.add_argument("--latest", action="store_true", help="the most recent full week (default)")
+    t.add_argument("--backfill", type=int, default=0, help="one week in each of the past N months")
+    t.add_argument("--today")
+    t.set_defaults(fn=cmd_dates)
     args = ap.parse_args(argv)
     return args.fn(args)
 
