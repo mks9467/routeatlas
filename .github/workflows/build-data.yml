@@ -7,6 +7,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    concurrency:
+      group: data-build
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

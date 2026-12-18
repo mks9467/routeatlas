@@ -4,7 +4,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: refresh
+  group: data-build
   cancel-in-progress: false
 jobs:
   wiki:
