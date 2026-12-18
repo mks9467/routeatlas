@@ -4,7 +4,7 @@ import { defaultFilters, filterDestinations, isDefault } from "../filters.js";
 import { fmtDist, fmtDur, fmtTemp } from "../units.js";
 import { nearby } from "../nearby.js";
 import { loadClimate } from "../data.js";
-import { chip, dayStrip, localTime, dateText, mount, CONTINENT } from "./common.js";
+import { chip, dayStrip, localTime, dateText, mount, plural, CONTINENT } from "./common.js";
 
 const SORTS = { name: "Name", country: "Country", dist: "Distance", dur: "Flight time", airlines: "Airlines", freq: "Flights per week" };
 
@@ -107,7 +107,7 @@ function aboutTab(ctx, origins, isArea) {
     return html`<div class="list">${origins.map((o) => {
       const a = db.airports.get(o);
       return html`<button class="row" data-goto="${o}"><span class="code">${o}</span><span class="name">${a.n}</span>
-        <span class="right">${db.byAirport.get(o)?.length || 0} destinations</span></button>`;
+        <span class="right">${plural(db.byAirport.get(o)?.length || 0, "destination")}</span></button>`;
     })}</div>`.s;
   }
   const a = db.airports.get(origins[0]);

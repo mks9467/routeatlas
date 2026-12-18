@@ -1,6 +1,6 @@
 // A country: its airports and where you can fly from them.
 import { html, on } from "../ui.js";
-import { mount, CONTINENT } from "./common.js";
+import { mount, plural, CONTINENT } from "./common.js";
 
 export function render(el, ctx, v) {
   const { db, globe } = ctx;
@@ -21,6 +21,6 @@ export function render(el, ctx, v) {
       <div class="stat"><b>${abroad.size}</b><span>countries reached</span></div>
     </div>
     <div class="list">${airports.map((a) => html`<button class="row" data-goto="${a.i}"><span class="code">${a.i}</span>
-      <span class="name">${a.m || a.n}</span><span class="right">${a.deg} destinations</span></button>`)}</div>`.s);
+      <span class="name">${a.m || a.n}</span><span class="right">${plural(a.deg, "destination")}</span></button>`)}</div>`.s);
   on(node, "click", "[data-goto]", (e, b) => ctx.go({ view: "airport", a: b.dataset.goto }));
 }

@@ -5,10 +5,10 @@ import { nightCaps } from "./terminator.js";
 const PALETTE = {
   light: { ocean: "#cfe4ef", land: "#f7f4ed", border: "#d6cfbf", night: "#0b2230", route: "#e2453a", glow: "#ff8a7f",
     airport: "#0f6e8c", stroke: "#ffffff", label: "#0f1a22", halo: "#ffffff", dim: "#9fb3bd", plane: "#ffffff",
-    sky: "#e8f2f7", horizon: "#ffffff" },
+    sky: "#e8f2f7", horizon: "#ffffff", nightOpacity: 0.07 },
   dark: { ocean: "#0b2733", land: "#16343e", border: "#2a5764", night: "#00070b", route: "#ff6b5d", glow: "#ff6b5d",
     airport: "#5fbfd6", stroke: "#0b2733", label: "#e7f0f3", halo: "#0b2733", dim: "#3f5d68", plane: "#fff3f1",
-    sky: "#04121a", horizon: "#123845" },
+    sky: "#04121a", horizon: "#123845", nightOpacity: 0.13 },
 };
 const EMPTY = { type: "FeatureCollection", features: [] };
 
@@ -28,7 +28,7 @@ function paint(p) {
     ocean: { "background-color": p.ocean },
     land: { "fill-color": p.land },
     borders: { "line-color": p.border, "line-width": 0.6 },
-    night: { "fill-color": p.night, "fill-opacity": 0.13 },
+    night: { "fill-color": p.night, "fill-opacity": p.nightOpacity, "fill-antialias": false },
     glow: { "line-color": p.glow, "line-width": 6, "line-blur": 5, "line-opacity": 0.22 },
     routes: { "line-color": ["coalesce", ["get", "color"], p.route], "line-width": 1.5, "line-opacity": 0.85 },
     highlight: { "line-color": p.route, "line-width": 3.4 },

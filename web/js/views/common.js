@@ -48,3 +48,5 @@ export function mount(el, markup) {
   el.scrollTop = 0;
   return node;
 }
+
+export const plural = (n, word, many = `${word}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? word : many}`;
