@@ -88,7 +88,8 @@ def run_aggregate(work_dir, cache_dir, curated_dir, legs_dir) -> int:
     ctx = assemble(work_dir, cache_dir, curated_dir)
     files = sorted(Path(legs_dir).glob("legs-*.csv.gz"))
     days = [_dt.date.fromisoformat(f.name[5:15]) for f in files]
-    legs = [leg for f in files for leg in read_legs(f)]
+    known_ops = {a.icao for a in ctx["airlines"].values() if a.icao} | set(ctx["curated"]["operators"])
+    legs = [leg for f in files for leg in read_legs(f, keep_ops=known_ops)]
     tz_airports = {k: a for k, a in ctx["all_airports"].items()
                    if a.scheduled or any(k in pair for pair in ctx["routes"])}
     assign_timezones(tz_airports)

@@ -81,3 +81,13 @@ def test_release_candidates_prod_first():
     assert c[0] == ("https://github.com/adsblol/globe_history_2025/releases/download/"
                     "v2025.12.20-planes-readsb-prod-0/v2025.12.20-planes-readsb-prod-0.tar")
     assert any("globe_history_2026" in u and "staging" in u for u in c)
+
+
+def test_read_legs_keeps_only_known_operators(tmp_path):
+    from routeatlas_pipeline.adsb.legs import Leg
+    legs = [Leg("a1", "BAW1", "BAW", "1", "LHR", "JFK", 1.0, 2.0, "B77W", None, False, False),
+            Leg("a2", "FDX5", "FDX", "5", "MEM", "JFK", 1.0, 2.0, "B763", None, False, False)]
+    write_legs(tmp_path / "l.csv.gz", legs)
+    kept = read_legs(tmp_path / "l.csv.gz", keep_ops={"BAW"})
+    assert [l.operator for l in kept] == ["BAW"]
+    assert read_legs(tmp_path / "l.csv.gz") == legs

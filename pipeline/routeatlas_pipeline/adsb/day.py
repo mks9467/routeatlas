@@ -6,6 +6,7 @@ import gzip
 import io
 import json
 import re
+import sys
 import tarfile
 from dataclasses import astuple, fields
 from multiprocessing import Pool
@@ -86,11 +87,17 @@ def _parse(name: str, v: str):
         return float(v)
     if name in ("partial_start", "partial_end"):
         return v == "1"
-    return v or None
+    return sys.intern(v) if v else None
 
 
-def read_legs(path) -> list[Leg]:
+def read_legs(path, keep_ops: set | None = None) -> list[Leg]:
+    """Read a legs file; with keep_ops, only legs flown by those operators (saves memory)."""
+    out = []
     with gzip.open(path, "rt", newline="", encoding="utf-8") as f:
         r = csv.reader(f)
         header = next(r)
-        return [Leg(**{k: _parse(k, v) for k, v in zip(header, row)}) for row in r]
+        op = header.index("operator")
+        for row in r:
+            if keep_ops is None or row[op] in keep_ops:
+                out.append(Leg(**{k: _parse(k, v) for k, v in zip(header, row)}))
+    return out

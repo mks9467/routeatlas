@@ -13,7 +13,7 @@ MATCH_KM = 10.0
 NEW_LEG = 2
 
 
-@dataclass
+@dataclass(slots=True)
 class Leg:
     hex: str
     callsign: str
