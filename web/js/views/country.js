@@ -10,7 +10,7 @@ export function render(el, ctx, v) {
   const codes = new Set(airports.map((a) => a.i));
   const routes = db.routes.filter((r) => codes.has(r.a) || codes.has(r.b));
   const abroad = new Set(routes.flatMap((r) => [r.a, r.b]).filter((x) => !codes.has(x)).map((x) => db.airports.get(x)?.cc));
-  globe.showNetwork(routes.slice(0, 2500).map((r) => ({ a: r.a, b: r.b })), airports.slice(0, 3).map((a) => a.i));
+  globe.showNetwork(routes.map((r) => ({ a: r.a, b: r.b })), airports.slice(0, 3).map((a) => a.i));
   if (ctx.lastFocus !== `cc-${v.id}`) { globe.focus(airports[0].i, 4000); ctx.lastFocus = `cc-${v.id}`; }
   const node = mount(el, html`
     <div class="hero"><span class="big code">${v.id}</span><h1>${c.n}</h1></div>

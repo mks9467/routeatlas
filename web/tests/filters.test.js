@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadCore, loadSchedules } from "../js/data.js";
-import { defaultFilters, filterDestinations, parse, serialize } from "../js/filters.js";
+import { loadAllSchedules, loadCore, loadSchedules } from "../js/data.js";
+import { defaultFilters, filterDestinations, filterNetwork, parse, serialize } from "../js/filters.js";
 import { fixtureFetch } from "./load.js";
 
 const db = await loadCore(fixtureFetch);
@@ -9,6 +9,42 @@ const lhrSched = await loadSchedules(db, "LHR");
 const dests = (f, origin = "LHR", sched = lhrSched) => filterDestinations(db, origin, f, sched).map((x) => x.dest).sort();
 const carriers = (f, dest, origin = "LHR") =>
   filterDestinations(db, origin, f, lhrSched).find((x) => x.dest === dest)?.carriers.map((c) => c.al).sort();
+const net = (f, schedOf) => filterNetwork(db, f, schedOf).map((x) => `${x.route.a}-${x.route.b}`).sort();
+const netCarriers = (f, key, schedOf) =>
+  filterNetwork(db, f, schedOf).find((x) => `${x.route.a}-${x.route.b}` === key)?.carriers.map((c) => c.al).sort();
+
+test("network: an alliance keeps every route its airlines fly, and only those airlines on each", () => {
+  const f = { ...defaultFilters(), alliance: "oneworld" };
+  assert.deepEqual(net(f), ["AGP-LGW", "CDG-LHR", "DXB-LHR", "DXB-SYD", "JFK-LHR"]);
+  assert.deepEqual(netCarriers(f, "JFK-LHR"), ["AA", "BA"]);
+  assert.deepEqual(net({ ...defaultFilters(), alliance: "star" }), ["FRA-JFK"]);
+});
+
+test("network: one airline, low-cost only, and no filters at all", () => {
+  assert.deepEqual(net({ ...defaultFilters(), incl: ["EK"] }), ["DXB-JFK", "DXB-LHR", "DXB-SYD"]);
+  assert.deepEqual(net({ ...defaultFilters(), lowcost: "only" }), ["AGP-LGW", "AGP-LTN"]);
+  assert.equal(filterNetwork(db, defaultFilters()).length, 9);
+});
+
+test("network: a country or region keeps the routes that touch it at either end", () => {
+  assert.deepEqual(net({ ...defaultFilters(), countries: ["AU"] }), ["DXB-SYD"]);
+  assert.deepEqual(net({ ...defaultFilters(), countries: ["AE"] }), ["DXB-JFK", "DXB-LHR", "DXB-SYD"]);
+  assert.deepEqual(net({ ...defaultFilters(), continents: ["OC"] }), ["DXB-SYD"]);
+});
+
+test("network: flight time may match in either direction; distance as given", () => {
+  assert.deepEqual(net({ ...defaultFilters(), dur: [0, 162] }), ["AGP-LGW", "CDG-LHR"]);
+  assert.deepEqual(net({ ...defaultFilters(), dist: [10000, 20000] }), ["DXB-JFK", "DXB-SYD"]);
+});
+
+test("network: day, month and aircraft filters read the schedule kept at either end", async () => {
+  const schedOf = await loadAllSchedules(db);
+  assert.deepEqual(net({ ...defaultFilters(), days: [5] }, schedOf), ["JFK-LHR"]);      // only LHR has schedules here
+  assert.deepEqual(netCarriers({ ...defaultFilters(), days: [5] }, "JFK-LHR", schedOf), ["BA"]);
+  assert.deepEqual(netCarriers({ ...defaultFilters(), months: [7] }, "JFK-LHR", schedOf), ["BA", "VS"]);
+  assert.deepEqual(netCarriers({ ...defaultFilters(), aircraft: ["Airbus A350"] }, "JFK-LHR", schedOf), ["VS"]);
+  assert.deepEqual(net({ ...defaultFilters(), days: [5] }), []);                       // nothing known without schedules
+});
 
 test("defaults keep everything", () => {
   assert.deepEqual(dests(defaultFilters()), ["CDG", "DXB", "JFK"]);

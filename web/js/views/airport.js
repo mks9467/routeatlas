@@ -5,6 +5,7 @@ import { fmtDist, fmtDur, fmtTemp } from "../units.js";
 import { nearby } from "../nearby.js";
 import { loadClimate } from "../data.js";
 import { chip, dayStrip, localTime, dateText, mount, plural, CONTINENT } from "./common.js";
+import { networkTitle } from "./home.js";
 
 const SORTS = { name: "Name", country: "Country", dist: "Distance", dur: "Flight time", airlines: "Airlines", freq: "Flights per week" };
 
@@ -46,6 +47,8 @@ export async function render(el, ctx, v) {
       <div class="stat"><b>${new Set(rows.flatMap((r) => r.carriers.map((c) => c.al))).size}</b><span>airlines</span></div>
       <div class="stat"><b>${new Set(rows.map((r) => r.a?.cc)).size}</b><span>countries</span></div>
     </div>
+    ${filtered ? html`<p class="note">Only flights that match the filters are shown.
+      <a href="#" data-network>${networkLink(db, ctx.filters)}</a></p>` : ""}
     <div class="tabs" role="tablist">
       ${[["dest", "Destinations"], ["airlines", "Airlines"], ["about", "About"]].map(([k, label]) =>
         html`<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${label}</button>`)}
@@ -55,6 +58,12 @@ export async function render(el, ctx, v) {
   on(node, "click", "[data-tab]", (e, b) => { ctx.ui.tab = b.dataset.tab; ctx.render(); });
   bindRows(node, ctx, v);
   if (tab === "about" && !isArea) fillClimate(node, ctx, main.i);
+}
+
+// The way back to the whole network the filters pick (drawn by the start view).
+function networkLink(db, f) {
+  const named = f.incl.length === 1 || (f.alliance !== "any" && f.alliance !== "none");
+  return named ? `See every ${networkTitle(db, f)} route on the globe` : "See every route that matches the filters";
 }
 
 function sortRows(rows, sort, db) {

@@ -67,13 +67,22 @@ export function routeBetween(db, a, b) {
   return db.byAirport.get(a)?.find((x) => x.dest === b)?.route || null;
 }
 
-export async function loadSchedules(db, iata) {
-  const b = bucketOf(iata);
+function loadBucket(db, b) {
   if (!db._sched.has(b)) {
     const name = `${db.base}schedules/${String(b).padStart(2, "0")}.json`;
     db._sched.set(b, readJson(db.fetchFn, name, () => {}).catch(() => ({})));
   }
-  return (await db._sched.get(b))[iata] || {};
+  return db._sched.get(b);
+}
+
+export async function loadSchedules(db, iata) {
+  return (await loadBucket(db, bucketOf(iata)))[iata] || {};
+}
+
+// Every schedule file (for filters over the whole network); resolves to a lookup by airport.
+export async function loadAllSchedules(db) {
+  const all = Object.assign({}, ...(await Promise.all(Array.from({ length: 32 }, (_, b) => loadBucket(db, b)))));
+  return (iata) => all[iata] || {};
 }
 
 export function loadClimate(db) {

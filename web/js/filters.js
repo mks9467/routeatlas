@@ -60,6 +60,27 @@ export function filterDestinations(db, origin, f, sched) {
   return out;
 }
 
+// Every route in the dataset that the filters let through, with the carriers that pass on it.
+// With no airport picked, a country or region matches either end and a flight time either direction;
+// schedule-based filters read the schedule kept at either end (schedOf: airport code -> its schedules).
+export function filterNetwork(db, f, schedOf = () => undefined) {
+  const out = [];
+  const bySchedule = f.days.length || f.months.length || f.aircraft.length;
+  const anyDur = f.dur[0] <= 0 && f.dur[1] >= 1440;
+  for (const route of db.routes) {
+    const A = db.airports.get(route.a), B = db.airports.get(route.b);
+    if (!A || !B) continue;
+    if (f.countries.length && !f.countries.includes(A.cc) && !f.countries.includes(B.cc)) continue;
+    if (f.continents.length && !f.continents.includes(A.ct) && !f.continents.includes(B.ct)) continue;
+    if (route.d < f.dist[0] || route.d > f.dist[1]) continue;
+    if (!anyDur && !route.t.some((t) => t >= f.dur[0] && t <= f.dur[1])) continue;
+    const carriers = route.s.filter((c) => carrierPasses(db, route, c, route.b, f, schedOf(route.a), route.s)
+      || (bySchedule && carrierPasses(db, route, c, route.a, f, schedOf(route.b), route.s)));
+    if (carriers.length) out.push({ route, carriers });
+  }
+  return out;
+}
+
 export function isDefault(f) {
   return serialize(f) === "";
 }

@@ -3,11 +3,13 @@
 A personal, free flight route explorer for **direct flights**, on a 3D globe.
 
 - Pick any airport to see every nonstop route as animated arcs, with live day/night shading.
+- Airport dots are all one size; their colour shows how many nonstop destinations each airport has (1–9, 10–49, 50–149, 150+).
 - For each route and airline you get:
   - **which weekdays and which months it flies**
   - typical departure times, aircraft and flight time
   - seasonal and charter notes, start and end dates
 - Filters: airlines (show only or hide), alliance, destination country or region, flight time, distance, weekdays, months, aircraft, year-round/seasonal/charter, low-cost.
+  With no airport picked, the globe draws every route the filters let through: pick one airline or an alliance to see its whole network.
 - Nearby airports: widen either end of a search to airports within a radius. When there's no direct flight, you get the nonstop options between nearby airports.
 - Climate explorer: find places with the weather you want in a given month, worldwide or among nonstop destinations.
 - Airport, airline and country pages, a "What changed" list, and a credits page.

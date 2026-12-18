@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bucketOf, crc32, destCount, loadClimate, loadCore, loadSchedules, routeBetween } from "../js/data.js";
+import { bucketOf, crc32, destCount, loadAllSchedules, loadClimate, loadCore, loadSchedules, routeBetween } from "../js/data.js";
 import { fixtureFetch } from "./load.js";
 
 test("crc32 buckets match the pipeline", () => {
@@ -31,4 +31,16 @@ test("lazy schedules and climate", async () => {
   assert.deepEqual(await loadSchedules(db, "SYD"), {});
   const clim = await loadClimate(db);
   assert.equal(clim.LHR.length, 48);
+});
+
+test("all schedule files at once: one lookup by airport, every file fetched once", async () => {
+  const asked = [];
+  const db = await loadCore(async (url) => { asked.push(url); return fixtureFetch(url); });
+  await loadSchedules(db, "LHR");
+  const schedOf = await loadAllSchedules(db);
+  assert.equal(schedOf("LHR").JFK.BA.fw, 42);
+  assert.deepEqual(schedOf("JFK"), {});
+  const files = asked.filter((u) => u.includes("schedules/"));
+  assert.equal(files.length, 32);
+  assert.equal(new Set(files).size, 32);
 });

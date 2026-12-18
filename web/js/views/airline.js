@@ -12,7 +12,7 @@ export function render(el, ctx, v) {
   for (const r of routes) for (const c of [r.a, r.b]) counts.set(c, (counts.get(c) || 0) + 1);
   const hubs = [...counts].sort((a, b) => b[1] - a[1]);
   const brands = [...db.airlines.values()].filter((x) => x.p === v.id);
-  globe.showNetwork(routes.slice(0, 3000).map((r) => ({ a: r.a, b: r.b, color: l.col })), hubs.slice(0, 3).map(([c]) => c));
+  globe.showNetwork(routes.map((r) => ({ a: r.a, b: r.b, color: l.col })), hubs.slice(0, 3).map(([c]) => c));
   if (hubs.length && ctx.lastFocus !== `al-${v.id}`) { globe.focus(hubs[0][0], 6000); ctx.lastFocus = `al-${v.id}`; }
   const node = mount(el, html`
     <div class="hero"><span class="big code">${l.iata || l.icao || ""}</span><h1>${l.n}</h1></div>

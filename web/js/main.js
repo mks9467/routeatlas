@@ -17,6 +17,7 @@ import * as credits from "./views/credits.js";
 import * as climate from "./views/climate.js";
 import { initSearch } from "./views/searchbox.js";
 import { initFilterbar } from "./views/filterbar.js";
+import { plural } from "./views/common.js";
 import { initUnits } from "./views/unitsmenu.js";
 
 const VIEWS = { home, airport, route, airline, country, updates, credits, climate };
@@ -31,7 +32,7 @@ async function boot() {
     loadCore(undefined, (n) => { progress.textContent = `${(n / 1048576).toFixed(1)} MB`; }),
     fetch("data/world.json").then((r) => r.json()),
   ]);
-  const globe = createGlobe($("#map"), db, world);
+  const globe = createGlobe($("#map"), db, world, $("#legend"));
   const saved = onPages && location.search ? parseFilters(location.search.slice(1)) : store("filters");
   const ctx = {
     db, globe, idx: buildIndex(db),
@@ -136,7 +137,7 @@ function wireMap(ctx) {
     const a = db.airports.get(code);
     const origin = originOf();
     const o = origin && ctx.places(origin).find((x) => routeBetween(db, x, code));
-    let extra = "";
+    let extra = ` · ${plural(a?.deg || 0, "destination")}`;
     if (o && o !== code) {
       const r = routeBetween(db, o, code);
       extra = ` · ${fmtDist(r.d, ctx.units.dist)} · ${fmtDur(r.a === o ? r.t[0] : r.t[1])}`;

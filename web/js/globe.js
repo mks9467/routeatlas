@@ -2,13 +2,18 @@
 import { greatCircle } from "./geo.js";
 import { nightCaps } from "./terminator.js";
 
+// Every airport dot is the same size; its colour says how many nonstop destinations it has. One blue, in four
+// steps: darker for more in the light theme, brighter for more in the dark one. Both ramps are checked for
+// steady lightness steps and at least 2:1 contrast against the land and the sea they sit on.
+export const TIERS = [{ min: 1, label: "1–9" }, { min: 10, label: "10–49" }, { min: 50, label: "50–149" }, { min: 150, label: "150+" }];
+
 const PALETTE = {
   light: { ocean: "#cfe4ef", land: "#f7f4ed", border: "#d6cfbf", night: "#0b2230", route: "#e2453a", glow: "#ff8a7f",
-    airport: "#0f6e8c", stroke: "#ffffff", label: "#0f1a22", halo: "#ffffff", dim: "#9fb3bd", plane: "#ffffff",
-    sky: "#e8f2f7", horizon: "#ffffff", nightOpacity: 0.07 },
+    tiers: ["#519ced", "#257de0", "#1757ac", "#0e3d7e"], stroke: "#ffffff", plane: "#ffffff",
+    sky: "#e8f2f7", horizon: "#ffffff", nightOpacity: 0.07, denseOpacity: 0.45 },
   dark: { ocean: "#0b2733", land: "#16343e", border: "#2a5764", night: "#00070b", route: "#ff6b5d", glow: "#ff6b5d",
-    airport: "#5fbfd6", stroke: "#0b2733", label: "#e7f0f3", halo: "#0b2733", dim: "#3f5d68", plane: "#fff3f1",
-    sky: "#04121a", horizon: "#123845", nightOpacity: 0.13 },
+    tiers: ["#1b64be", "#338ced", "#84b9f3", "#cce3fd"], stroke: "#0b2733", plane: "#fff3f1",
+    sky: "#04121a", horizon: "#123845", nightOpacity: 0.13, denseOpacity: 0.5 },
 };
 const EMPTY = { type: "FeatureCollection", features: [] };
 
@@ -18,26 +23,31 @@ export function themeName() {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function lineFeature(a, b, color, key) {
-  const n = Math.max(16, Math.min(96, Math.round(Math.hypot(b.la - a.la, b.lo - a.lo) * 1.2)));
+// More than this many lines is a whole network: draw it thin, without the glow, and with fewer points per arc.
+const DENSE = 400;
+
+function lineFeature(a, b, color, key, dense = false) {
+  const span = Math.hypot(b.la - a.la, b.lo - a.lo);
+  const n = dense ? Math.max(8, Math.min(48, Math.round(span * 0.6))) : Math.max(16, Math.min(96, Math.round(span * 1.2)));
   return { type: "Feature", properties: { color, key }, geometry: { type: "LineString", coordinates: greatCircle(a.lo, a.la, b.lo, b.la, n) } };
 }
 
-function paint(p) {
+function paint(p, dense = false) {
   return {
     ocean: { "background-color": p.ocean },
     land: { "fill-color": p.land },
     borders: { "line-color": p.border, "line-width": 0.6 },
     night: { "fill-color": p.night, "fill-opacity": p.nightOpacity, "fill-antialias": false },
     glow: { "line-color": p.glow, "line-width": 6, "line-blur": 5, "line-opacity": 0.22 },
-    routes: { "line-color": ["coalesce", ["get", "color"], p.route], "line-width": 1.5, "line-opacity": 0.85 },
+    routes: { "line-color": ["coalesce", ["get", "color"], p.route],
+      "line-width": dense ? ["interpolate", ["linear"], ["zoom"], 1, 0.6, 5, 1.1] : 1.5, "line-opacity": dense ? p.denseOpacity : 0.85 },
     highlight: { "line-color": p.route, "line-width": 3.4 },
     planes: { "circle-radius": 2.6, "circle-color": p.plane, "circle-stroke-color": p.route, "circle-stroke-width": 1.5 },
     airports: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"],
-        1, ["interpolate", ["linear"], ["get", "deg"], 1, 1.3, 60, 2.6, 300, 5],
-        5, ["interpolate", ["linear"], ["get", "deg"], 1, 3, 60, 5, 300, 9]],
-      "circle-color": ["coalesce", ["get", "clim"], ["case", ["get", "sel"], p.route, ["get", "dest"], p.route, p.airport]],
+        1, ["case", ["get", "sel"], 4.4, 2.2], 4, ["case", ["get", "sel"], 6.8, 3.7], 8, ["case", ["get", "sel"], 9.5, 5.8]],
+      "circle-color": ["coalesce", ["get", "clim"], ["case", ["get", "sel"], p.route,
+        ["step", ["get", "deg"], p.tiers[0], ...TIERS.slice(1).flatMap((t, i) => [t.min, p.tiers[i + 1]])]]],
       "circle-stroke-color": p.stroke,
       "circle-stroke-width": ["case", ["get", "sel"], 2, 0.8],
       "circle-opacity": ["case", ["get", "dim"], 0.14, 1],
@@ -46,14 +56,14 @@ function paint(p) {
   };
 }
 
-export function createGlobe(el, db, world) {
+export function createGlobe(el, db, world, legend = null) {
   let theme = themeName();
   let P = PALETTE[theme];
   const reducedMq = matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = reducedMq.matches;
   const land = topojson.feature(world, world.objects.land);
   const borders = topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
-  const state = { sel: new Set(), dest: new Set(), clim: null, dimOthers: false, frames: 0, routes: [], selected: null };
+  const state = { sel: new Set(), dest: new Set(), clim: null, dimOthers: false, frames: 0, routes: [], selected: null, dense: false };
   const pp = paint(P);
 
   const map = new maplibregl.Map({
@@ -80,7 +90,9 @@ export function createGlobe(el, db, world) {
         { id: "routes-glow", type: "line", source: "routes", layout: { "line-cap": "round" }, paint: pp.glow },
         { id: "routes", type: "line", source: "routes", layout: { "line-cap": "round" }, paint: pp.routes },
         { id: "highlight", type: "line", source: "highlight", layout: { "line-cap": "round" }, paint: pp.highlight },
-        { id: "airports", type: "circle", source: "airports", paint: pp.airports },
+        // Busier airports draw on top of quieter neighbours; the picked one above all, faded ones below.
+        { id: "airports", type: "circle", source: "airports", paint: pp.airports,
+          layout: { "circle-sort-key": ["+", ["get", "deg"], ["case", ["get", "sel"], 2e6, ["get", "dim"], 0, 1e6]] } },
         { id: "planes", type: "circle", source: "planes", paint: pp.planes },
       ],
     },
@@ -132,7 +144,16 @@ export function createGlobe(el, db, world) {
     }
   }
   map.on("moveend", cullLabels);
-  const refreshAirports = () => { map.getSource("airports")?.setData(airportFC()); refreshLabels(); requestAnimationFrame(cullLabels); };
+  const refreshAirports = () => { map.getSource("airports")?.setData(airportFC()); refreshLabels(); requestAnimationFrame(cullLabels); drawLegend(); };
+
+  // The key to the dot colours; it steps aside while the climate explorer paints the dots its own way.
+  function drawLegend() {
+    if (!legend) return;
+    legend.hidden = state.clim !== null;
+    legend.innerHTML = `<b id="legend-title">Destinations</b><ul>${TIERS.map((t, i) =>
+      `<li><i style="background:${P.tiers[i]}"></i>${t.label}</li>`).join("")}</ul>`;
+  }
+  drawLegend();
 
   let last = 0, raf = 0;
   function tick(t) {
@@ -154,6 +175,12 @@ export function createGlobe(el, db, world) {
   const stopAnim = () => { if (raf) cancelAnimationFrame(raf); raf = 0; map.getSource("planes")?.setData(EMPTY); };
 
   function setLines(features, animate) {
+    const dense = features.length > DENSE;
+    if (dense !== state.dense) {
+      state.dense = dense;
+      Object.entries(paint(P, dense).routes).forEach(([k, v]) => map.setPaintProperty("routes", k, v));
+      map.setLayoutProperty("routes-glow", "visibility", dense ? "none" : "visible");
+    }
     map.getSource("routes").setData({ type: "FeatureCollection", features });
     state.lineCount = features.length;
     stopAnim();
@@ -180,13 +207,14 @@ export function createGlobe(el, db, world) {
     const next = themeName();
     if (next === theme) return;
     theme = next; P = PALETTE[theme];
-    const q = paint(P);
+    const q = paint(P, state.dense);
     const set = (id, props) => Object.entries(props).forEach(([k, v]) => map.getLayer(id) && map.setPaintProperty(id, k, v));
     set("ocean", q.ocean); set("land", q.land); set("borders", q.borders);
     [0, 1, 2, 3].forEach((b) => set(`night-${b}`, q.night));
     set("routes-glow", q.glow); set("routes", q.routes); set("highlight", q.highlight);
     set("airports", q.airports); set("planes", q.planes);
     map.setSky({ "sky-color": P.sky, "horizon-color": P.horizon, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] });
+    drawLegend();
   }
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
@@ -216,7 +244,8 @@ export function createGlobe(el, db, world) {
       state.dest = new Set(pairs.flatMap((p) => [p.a, p.b]));
       state.dimOthers = true;
       state.selected = focus[0] || null;
-      const feats = pairs.map((p) => lineFeature(db.airports.get(p.a), db.airports.get(p.b), p.color || null, `${p.a}-${p.b}`));
+      const dense = pairs.length > DENSE;
+      const feats = pairs.map((p) => lineFeature(db.airports.get(p.a), db.airports.get(p.b), p.color || null, `${p.a}-${p.b}`, dense));
       setLines(feats, pairs.length <= 300);
       refreshAirports();
     },
