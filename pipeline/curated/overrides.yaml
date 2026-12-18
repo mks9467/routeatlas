@@ -1,0 +1,18 @@
+# Regional brands that Wikipedia lists as "airlines" but that fly under a parent's code.
+brands:
+  Delta Connection: {id: DL+, parent: DL, name: Delta Connection}
+  United Express: {id: UA+, parent: UA, name: United Express}
+  American Eagle (airline brand): {id: AA+, parent: AA, name: American Eagle}
+  American Eagle: {id: AA+, parent: AA, name: American Eagle}
+  Air Canada Express: {id: AC+, parent: AC, name: Air Canada Express}
+  Aer Lingus Regional: {id: EI+, parent: EI, name: Aer Lingus Regional}
+  QantasLink: {id: QF+, parent: QF, name: QantasLink}
+  Air New Zealand Link: {id: NZ+, parent: NZ, name: Air New Zealand Link}
+  Aeroméxico Connect: {id: AM+, parent: AM, name: Aeroméxico Connect}
+  Virgin Australia Regional Airlines: {id: VA+, parent: VA, name: Virgin Australia Regional}
+  LATAM Express: {id: LA+, parent: LA, name: LATAM Express}
+  Avianca Express: {id: AV+, parent: AV, name: Avianca Express}
+# Wikipedia article titles that Wikidata does not map to an airport code.
+airport_titles: {}
+# Airline article titles whose Wikidata codes are wrong or missing: title -> {iata, icao, name}
+airlines: {}

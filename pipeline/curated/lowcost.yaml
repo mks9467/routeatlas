@@ -1,0 +1,4 @@
+# Low-cost carriers by IATA code (approximate; used for the "low-cost" filter).
+lowcost: [FR, RK, U2, EC, DS, W6, W4, W9, VY, HV, TO, DY, D8, PC, EW, V7, LS, WN, NK, F9, G4, B6, SY, MX, XP, F8,
+  Y4, VB, JA, JZ, H2, DM, G3, FA, AK, D7, FD, QZ, Z2, XJ, 5J, DG, TR, JQ, GK, VJ, 6E, SG, IX, QP, G9, 3O, E5, 3L,
+  FZ, XY, F3, J9, OV, 9C, MM, 7C, LJ, TW, BX, ZE, RS, IT, UO, DD, SL, OD, 5Z, Z0, HG, BT, 6H, VZ, HC, NO, I2, VF]

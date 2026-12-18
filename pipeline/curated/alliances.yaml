@@ -1,0 +1,7 @@
+# Alliance members by IATA code, as of 2026-12-18. Regional brands inherit their parent's alliance.
+# Changes in 2026: ITA Airways (AZ) left SkyTeam and joined Star Alliance (April 2026);
+# Hawaiian Airlines (HA) joined oneworld (April 2026); Asiana Airlines (OZ) left Star Alliance
+# on 2026-12-16. Philippine Airlines (PR) is invited to oneworld but not yet a member.
+star: [A3, AC, CA, AI, NZ, NH, OS, AV, SN, CM, OU, MS, ET, BR, AZ, LO, LH, ZH, SQ, SA, LX, TP, TG, TK, UA]
+oneworld: [AS, AA, BA, CX, FJ, AY, IB, JL, MH, WY, QF, QR, AT, RJ, UL, HA]
+skyteam: [AR, AM, UX, AF, CI, MU, DL, GA, KQ, KL, KE, ME, SV, RO, VN, VS, MF, SK]
