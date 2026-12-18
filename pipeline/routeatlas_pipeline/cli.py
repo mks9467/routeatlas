@@ -68,6 +68,15 @@ def cmd_wiki(args) -> int:
     return 0
 
 
+def cmd_build(args) -> int:
+    from .dataset import run_build
+
+    if not (WORK / "airports.csv").exists():
+        download_ourairports(Http(), WORK)
+    return run_build(WORK, CACHE, ROOT / "pipeline" / "curated", ROOT / "web" / "data",
+                     ROOT / "reports" / "qa-latest.md", force=args.force)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -78,6 +87,9 @@ def main(argv=None) -> int:
     w = sub.add_parser("wiki", help="refresh Wikipedia destination tables and Wikidata codes")
     w.add_argument("--interval", type=float, default=1.0)
     w.set_defaults(fn=cmd_wiki)
+    b = sub.add_parser("build", help="build web/data from the caches")
+    b.add_argument("--force", action="store_true", help="write even if the QA gate fails")
+    b.set_defaults(fn=cmd_build)
     args = ap.parse_args(argv)
     return args.fn(args)
 

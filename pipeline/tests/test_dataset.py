@@ -1,0 +1,72 @@
+import json
+import shutil
+from pathlib import Path
+
+from routeatlas_pipeline.dataset import run_build
+
+FIX = Path(__file__).parent / "fixtures"
+CURATED = Path(__file__).parent.parent / "curated"
+
+
+def row(airline, dest_link, dest_text, seasonal=False):
+    return [airline, airline, dest_link, dest_text, seasonal, False, None, None, None]
+
+
+def setup(tmp_path):
+    work, cache, out = tmp_path / "work", tmp_path / "cache", tmp_path / "out"
+    work.mkdir(), cache.mkdir()
+    shutil.copy(FIX / "ourairports_airports.csv", work / "airports.csv")
+    shutil.copy(FIX / "ourairports_countries.csv", work / "countries.csv")
+    rows = {"Heathrow Airport": {"revid": 1, "ts": "2026-12-17", "qid": "Q8691",
+                                 "rows": [row("British Airways", "John F. Kennedy International Airport", "New York–JFK"),
+                                          row("British Airways", "Atlantis", "Atlantis")]},
+            "John F. Kennedy International Airport": {"revid": 2, "ts": "2026-12-16", "qid": "Q8685",
+                                                      "rows": [row("British Airways", "Heathrow Airport", "London–Heathrow"),
+                                                               row("Delta Connection", "Gatwick Airport", "London–Gatwick", True)]},
+            "_titles": {"Heathrow Airport": "Heathrow Airport",
+                        "John F. Kennedy International Airport": "John F. Kennedy International Airport"}}
+    links = {"British Airways": {"title": "British Airways", "qid": "Q9531"},
+             "Delta Connection": {"title": "Delta Connection", "qid": "Q1"},
+             "John F. Kennedy International Airport": {"title": "John F. Kennedy International Airport", "qid": "Q8685"},
+             "Heathrow Airport": {"title": "Heathrow Airport", "qid": "Q8691"},
+             "Gatwick Airport": {"title": "Gatwick Airport", "qid": "Q8703"}, "Atlantis": None}
+    wd = {"Q9531": {"airline_iata": "BA", "airline_icao": "BAW", "website": None, "iata": [], "icao": []},
+          "Q8685": {"iata": ["JFK"], "icao": ["KJFK"]}, "Q8691": {"iata": ["LHR"], "icao": ["EGLL"]},
+          "Q8703": {"iata": ["LGW"], "icao": ["EGKK"]}}
+    for name, data in (("wiki_rows.json", rows), ("wiki_links.json", links), ("wikidata.json", wd),
+                       ("climate.json", {"LHR": [[7.0, 1.0, 68, 75]] * 12})):
+        (cache / name).write_text(json.dumps(data))
+    return work, cache, out
+
+
+def test_run_build_writes_contract(tmp_path):
+    work, cache, out = setup(tmp_path)
+    code = run_build(work, cache, CURATED, out, tmp_path / "qa.md")
+    assert code == 0
+    routes = json.loads((out / "routes.json").read_text())
+    pairs = {(r["a"], r["b"]): {s["al"] for s in r["s"]} for r in routes}
+    assert pairs == {("JFK", "LHR"): {"BA"}, ("JFK", "LGW"): {"DL+"}}
+    airports = {a["i"]: a for a in json.loads((out / "airports.json").read_text())}
+    assert set(airports) == {"JFK", "LHR", "LGW"}
+    assert airports["LHR"]["tz"] == "Europe/London" and airports["LHR"]["we"] == "2026-12-17"
+    assert airports["LHR"]["g"] == "LON"
+    metros = json.loads((out / "metros.json").read_text())
+    assert metros["LON"]["a"] == ["LGW", "LHR"] and metros["LON"]["n"] == "London"
+    report = (tmp_path / "qa.md").read_text()
+    assert "Atlantis" in report and "Result: OK" in report
+    assert json.loads((cache / "route_codes.json").read_text()) == ["JFK", "LGW", "LHR"]
+    assert len(json.loads((out / "climate.json").read_text())["LHR"]) == 48
+    meta = json.loads((out / "meta.json").read_text())
+    assert meta["sources"]["Wikipedia"]["license"] == "CC BY-SA 4.0"
+
+
+def test_run_build_blocks_shrink_and_keeps_old_data(tmp_path):
+    work, cache, out = setup(tmp_path)
+    assert run_build(work, cache, CURATED, out, tmp_path / "qa.md") == 0
+    big = [{"a": f"A{i:03d}", "b": "LHR", "d": 1, "t": [1, 1], "to": [0, 0], "s": [{"al": "BA", "f": 0}]} for i in range(50)]
+    (out / "routes.json").write_text(json.dumps(big))
+    before = (out / "routes.json").read_text()
+    assert run_build(work, cache, CURATED, out, tmp_path / "qa.md") == 2
+    assert (out / "routes.json").read_text() == before
+    assert "BLOCKED" in (tmp_path / "qa.md").read_text()
+    assert run_build(work, cache, CURATED, out, tmp_path / "qa.md", force=True) == 0
