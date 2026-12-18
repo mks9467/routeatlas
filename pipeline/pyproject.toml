@@ -9,7 +9,6 @@ description = "Builds RouteAtlas data files from open data"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
-  "mwparserfromhell>=0.7",
   "timezonefinder>=9",
   "PyYAML>=6",
 ]
