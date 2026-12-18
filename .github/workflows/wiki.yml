@@ -1,0 +1,32 @@
+name: Wikipedia refresh (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pipeline
+        run: pip install -e pipeline
+      - name: Fetch airports and Wikipedia
+        working-directory: pipeline
+        run: |
+          python -m routeatlas_pipeline airports
+          python -m routeatlas_pipeline wiki --interval 0.5
+      - name: Commit caches
+        run: |
+          git config user.name "routeatlas-bot"
+          git config user.email "routeatlas-bot@users.noreply.github.com"
+          git add pipeline/cache/wiki_rows.json pipeline/cache/wiki_links.json pipeline/cache/wikidata.json
+          git commit -m "Refresh Wikipedia caches" || echo "no changes"
+          git pull --rebase
+          git push
