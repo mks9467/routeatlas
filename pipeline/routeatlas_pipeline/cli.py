@@ -77,6 +77,31 @@ def cmd_build(args) -> int:
                      ROOT / "reports" / "qa-latest.md", force=args.force)
 
 
+def index_rows():
+    _, chosen, _ = load_selected_airports(route_codes_from_cache())
+    return [(a.iata, a.lat, a.lon, a.elevation_ft or 0) for a in chosen.values()]
+
+
+def cmd_adsb_day(args) -> int:
+    import datetime as dt
+    import time
+
+    from .adsb.day import process_tar, write_legs
+    from .adsb.stream import open_day
+
+    day = dt.date.fromisoformat(args.date)
+    t0 = time.time()
+    stream, base = open_day(Http(min_interval=0, max_tries=6, log=sys.stderr), day)
+    with stream:
+        legs = process_tar(stream, index_rows(), workers=args.workers)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_legs(out, legs)
+    full = sum(1 for leg in legs if leg.dep and leg.arr)
+    print(f"{day}: {len(legs)} legs ({full} with both airports) from {base.rsplit('/', 1)[-1]} in {time.time() - t0:.0f}s")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -90,6 +115,11 @@ def main(argv=None) -> int:
     b = sub.add_parser("build", help="build web/data from the caches")
     b.add_argument("--force", action="store_true", help="write even if the QA gate fails")
     b.set_defaults(fn=cmd_build)
+    d = sub.add_parser("adsb-day", help="extract flight legs from one day of the adsb.lol archive")
+    d.add_argument("--date", required=True)
+    d.add_argument("--out", required=True)
+    d.add_argument("--workers", type=int, default=4)
+    d.set_defaults(fn=cmd_adsb_day)
     args = ap.parse_args(argv)
     return args.fn(args)
 
