@@ -46,17 +46,14 @@ def apply_schedule_blob(routes: dict, blob: dict | None) -> None:
         route.carriers.setdefault(al, CarrierInfo(OBSERVED_ONLY))
 
 
-def run_build(work_dir, cache_dir, curated_dir, out_dir, report_path, force: bool = False,
-              now: dt.datetime | None = None) -> int:
-    work_dir, cache_dir, out_dir = Path(work_dir), Path(cache_dir), Path(out_dir)
-    now = now or dt.datetime.now(dt.timezone.utc)
+def assemble(work_dir, cache_dir, curated_dir) -> dict:
+    """Airports, airlines and Wikipedia routes, shared by `aggregate` and `build`."""
+    work_dir, cache_dir = Path(work_dir), Path(cache_dir)
     curated = load_curated(curated_dir)
     all_airports, countries = load_airports(work_dir / "airports.csv", work_dir / "countries.csv")
     rows_cache = _read(cache_dir / "wiki_rows.json", {})
     links = _read(cache_dir / "wiki_links.json", {})
     wd = _read(cache_dir / "wikidata.json", {})
-    climate = _read(cache_dir / "climate.json", {})
-    blob = _read(cache_dir / "schedules.json", None)
     titles_map = rows_cache.get("_titles", {})
 
     rows_by_airport, fetched, wiki_dates, title_to_iata = {}, set(), {}, {}
@@ -78,6 +75,49 @@ def run_build(work_dir, cache_dir, curated_dir, out_dir, report_path, force: boo
                    for rows in rows_by_airport.values() for r in rows}, key=lambda x: (x[0] or "", x[1] or ""))
     airlines, resolve_airline = build_airlines([(link, text or link) for link, text in refs], links, wd, curated)
     routes, unresolved = merge_routes(rows_by_airport, resolve_airport, resolve_airline, fetched)
+    return {"curated": curated, "all_airports": all_airports, "countries": countries, "airlines": airlines,
+            "routes": routes, "unresolved": unresolved, "wiki_dates": wiki_dates}
+
+
+def run_aggregate(work_dir, cache_dir, curated_dir, legs_dir) -> int:
+    import datetime as _dt
+
+    from .adsb.aggregate import aggregate
+    from .adsb.day import read_legs
+
+    ctx = assemble(work_dir, cache_dir, curated_dir)
+    files = sorted(Path(legs_dir).glob("legs-*.csv.gz"))
+    days = [_dt.date.fromisoformat(f.name[5:15]) for f in files]
+    legs = [leg for f in files for leg in read_legs(f)]
+    tz_airports = {k: a for k, a in ctx["all_airports"].items()
+                   if a.scheduled or any(k in pair for pair in ctx["routes"])}
+    assign_timezones(tz_airports)
+    schedules, flags, observed_only, coverage = aggregate(
+        legs, days, {k: a.tz for k, a in tz_airports.items()}, ctx["routes"], ctx["airlines"],
+        ctx["curated"]["operators"], today=_dt.date.today())
+    info = {"from": min(days).isoformat() if days else None, "to": max(days).isoformat() if days else None,
+            "weeks": len({d.isocalendar()[:2] for d in days}), "months": sorted({d.month for d in days}),
+            "days": len(days)}
+    blob = {"schedules": schedules, "flags": flags, "info": info,
+            "observed_only": sorted([a, b, al] for (a, b), als in observed_only.items() for al in als),
+            "coverage": {k: round(v, 3) for k, v in sorted(coverage.items())}}
+    path = Path(cache_dir) / "schedules.json"
+    path.write_text(json.dumps(blob, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    print(f"aggregated {len(legs)} legs from {len(days)} days: {sum(len(v) for v in schedules.values())} "
+          f"directional routes with schedules, {len(blob['observed_only'])} observed-only, "
+          f"{sum(len(v) for v in flags.values())} not-seen flags")
+    return 0
+
+
+def run_build(work_dir, cache_dir, curated_dir, out_dir, report_path, force: bool = False,
+              now: dt.datetime | None = None) -> int:
+    work_dir, cache_dir, out_dir = Path(work_dir), Path(cache_dir), Path(out_dir)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    ctx = assemble(work_dir, cache_dir, curated_dir)
+    all_airports, countries, airlines, routes = ctx["all_airports"], ctx["countries"], ctx["airlines"], ctx["routes"]
+    unresolved, wiki_dates = ctx["unresolved"], ctx["wiki_dates"]
+    climate = _read(cache_dir / "climate.json", {})
+    blob = _read(cache_dir / "schedules.json", None)
     apply_schedule_blob(routes, blob)
 
     used = {code for pair in routes for code in pair}

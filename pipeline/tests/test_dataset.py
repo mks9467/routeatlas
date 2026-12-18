@@ -70,3 +70,27 @@ def test_run_build_blocks_shrink_and_keeps_old_data(tmp_path):
     assert (out / "routes.json").read_text() == before
     assert "BLOCKED" in (tmp_path / "qa.md").read_text()
     assert run_build(work, cache, CURATED, out, tmp_path / "qa.md", force=True) == 0
+
+
+def test_run_aggregate_then_build(tmp_path):
+    import datetime as dt
+
+    from routeatlas_pipeline.adsb.day import write_legs
+    from routeatlas_pipeline.adsb.legs import Leg
+    from routeatlas_pipeline.dataset import run_aggregate
+
+    work, cache, out = setup(tmp_path)
+    legs_dir = tmp_path / "legs"
+    legs_dir.mkdir()
+    t = dt.datetime(2026, 12, 9, 1, 30, tzinfo=dt.timezone.utc).timestamp()   # Tue 8 Dec, 20:15 New York gate time
+    write_legs(legs_dir / "legs-2026-12-09.csv.gz",
+               [Leg("400abc", "BAW178", "BAW", "178", "JFK", "LHR", t, t + 390 * 60, "B772", None, False, False)])
+    assert run_aggregate(work, cache, CURATED, legs_dir) == 0
+    blob = json.loads((cache / "schedules.json").read_text())
+    assert blob["schedules"]["JFK"]["LHR"]["BA"]["g"][11] == 1 << 1
+    assert blob["info"] == {"from": "2026-12-09", "to": "2026-12-09", "weeks": 1, "months": [12], "days": 1}
+    assert run_build(work, cache, CURATED, out, tmp_path / "qa.md") == 0
+    routes = json.loads((out / "routes.json").read_text())
+    jfk = [r for r in routes if (r["a"], r["b"]) == ("JFK", "LHR")][0]
+    assert jfk["to"] == [1, 0] and jfk["t"][0] == 410
+    assert json.loads((out / "meta.json").read_text())["counts"]["scheduled_routes"] == 1

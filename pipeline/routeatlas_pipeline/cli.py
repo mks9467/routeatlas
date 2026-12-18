@@ -102,6 +102,14 @@ def cmd_adsb_day(args) -> int:
     return 0
 
 
+def cmd_aggregate(args) -> int:
+    from .dataset import run_aggregate
+
+    if not (WORK / "airports.csv").exists():
+        download_ourairports(Http(), WORK)
+    return run_aggregate(WORK, CACHE, ROOT / "pipeline" / "curated", Path(args.legs))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -120,6 +128,9 @@ def main(argv=None) -> int:
     d.add_argument("--out", required=True)
     d.add_argument("--workers", type=int, default=4)
     d.set_defaults(fn=cmd_adsb_day)
+    g = sub.add_parser("aggregate", help="turn legs-*.csv.gz files into cache/schedules.json")
+    g.add_argument("--legs", required=True)
+    g.set_defaults(fn=cmd_aggregate)
     args = ap.parse_args(argv)
     return args.fn(args)
 
