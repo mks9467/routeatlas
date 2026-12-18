@@ -31,6 +31,14 @@ export async function openApp(options = {}) {
   const context = await browser.newContext({ viewport: options.viewport || { width: 1440, height: 900 },
     locale: options.locale || "en-US",
     deviceScaleFactor: 1, reducedMotion: options.reducedMotion || "no-preference", colorScheme: options.colorScheme || "light" });
+  // The page loads libraries and fonts from jsDelivr; serve those requests from the vendored copies.
+  const CDN = { "maplibre-gl.js": "maplibre-gl.js", "maplibre-gl.css": "maplibre-gl.css", "topojson-client.min.js": "topojson-client.min.js",
+    "manrope-latin-400-normal.woff2": "fonts/manrope-400.woff2", "manrope-latin-600-normal.woff2": "fonts/manrope-600.woff2",
+    "manrope-latin-800-normal.woff2": "fonts/manrope-800.woff2", "space-grotesk-latin-600-normal.woff2": "fonts/space-grotesk-600.woff2" };
+  await context.route("https://cdn.jsdelivr.net/**", (route) => {
+    const local = CDN[route.request().url().split("/").pop()];
+    return local ? route.fulfill({ path: path.join(ROOT, "vendor", local) }) : route.abort();
+  });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

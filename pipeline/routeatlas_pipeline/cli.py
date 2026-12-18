@@ -133,6 +133,14 @@ def cmd_dates(args) -> int:
     return 0
 
 
+def cmd_world(args) -> int:
+    from .world import build_world
+
+    size = build_world(Http(), ROOT / "web" / "data" / "world.json")
+    print(f"world.json: {size} bytes")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="routeatlas_pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -164,6 +172,7 @@ def main(argv=None) -> int:
     t.add_argument("--backfill", type=int, default=0, help="one week in each of the past N months")
     t.add_argument("--today")
     t.set_defaults(fn=cmd_dates)
+    sub.add_parser("world", help="write web/data/world.json (country shapes)").set_defaults(fn=cmd_world)
     args = ap.parse_args(argv)
     return args.fn(args)
 

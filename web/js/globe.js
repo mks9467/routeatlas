@@ -43,7 +43,6 @@ function paint(p) {
       "circle-opacity": ["case", ["get", "dim"], 0.28, 1],
       "circle-stroke-opacity": ["case", ["get", "dim"], 0.2, 1],
     },
-    labels: { "text-color": p.label, "text-halo-color": p.halo, "text-halo-width": 1.3 },
   };
 }
 
@@ -52,7 +51,6 @@ export function createGlobe(el, db, world) {
   let P = PALETTE[theme];
   const reducedMq = matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = reducedMq.matches;
-  const glyphs = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "") + "vendor/glyphs/{fontstack}/{range}.pbf";
   const land = topojson.feature(world, world.objects.land);
   const borders = topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
   const state = { sel: new Set(), dest: new Set(), clim: null, dimOthers: false, frames: 0, routes: [], selected: null };
@@ -63,7 +61,7 @@ export function createGlobe(el, db, world) {
     attributionControl: false,
     center: [12, 32], zoom: el.clientWidth < 700 ? 0.9 : 1.55, minZoom: 0.5, maxZoom: 9,
     style: {
-      version: 8, glyphs, projection: { type: "globe" },
+      version: 8, projection: { type: "globe" },
       sky: { "sky-color": P.sky, "horizon-color": P.horizon, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] },
       sources: {
         land: { type: "geojson", data: land },
@@ -84,12 +82,6 @@ export function createGlobe(el, db, world) {
         { id: "highlight", type: "line", source: "highlight", layout: { "line-cap": "round" }, paint: pp.highlight },
         { id: "airports", type: "circle", source: "airports", paint: pp.airports },
         { id: "planes", type: "circle", source: "planes", paint: pp.planes },
-        { id: "airport-labels", type: "symbol", source: "airports",
-          filter: ["any", ["get", "sel"], ["get", "dest"], [">=", ["get", "deg"], 90]],
-          layout: { "text-field": ["get", "code"], "text-font": ["Noto Sans Medium"], "text-size": 11,
-            "text-offset": [0, 0.8], "text-anchor": "top", "text-optional": true,
-            "symbol-sort-key": ["-", 0, ["get", "deg"]] },
-          paint: pp.labels },
       ],
     },
   });
@@ -104,7 +96,25 @@ export function createGlobe(el, db, world) {
         geometry: { type: "Point", coordinates: [a.lo, a.la] } };
     }),
   });
-  const refreshAirports = () => map.getSource("airports")?.setData(airportFC());
+  // Airport codes as HTML labels (no glyph files needed): the selection and its destinations, busiest first.
+  const labels = new Map();
+  function refreshLabels() {
+    const want = [...new Set([...state.sel, ...state.dest])]
+      .filter((c) => db.airports.has(c))
+      .sort((a, b) => (state.sel.has(b) - state.sel.has(a)) || (db.airports.get(b).deg - db.airports.get(a).deg))
+      .slice(0, 160);
+    const keep = new Set(want);
+    for (const [c, m] of labels) if (!keep.has(c)) { m.remove(); labels.delete(c); }
+    for (const c of want) {
+      const sel = state.sel.has(c);
+      if (labels.has(c)) { labels.get(c).getElement().classList.toggle("sel", sel); continue; }
+      const a = db.airports.get(c), el = document.createElement("div");
+      el.className = sel ? "lbl sel" : "lbl";
+      el.textContent = c;
+      labels.set(c, new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 5] }).setLngLat([a.lo, a.la]).addTo(map));
+    }
+  }
+  const refreshAirports = () => { map.getSource("airports")?.setData(airportFC()); refreshLabels(); };
 
   let last = 0, raf = 0;
   function tick(t) {
@@ -157,7 +167,7 @@ export function createGlobe(el, db, world) {
     set("ocean", q.ocean); set("land", q.land); set("borders", q.borders);
     [0, 1, 2, 3].forEach((b) => set(`night-${b}`, q.night));
     set("routes-glow", q.glow); set("routes", q.routes); set("highlight", q.highlight);
-    set("airports", q.airports); set("planes", q.planes); set("airport-labels", q.labels);
+    set("airports", q.airports); set("planes", q.planes);
     map.setSky({ "sky-color": P.sky, "horizon-color": P.horizon, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] });
   }
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

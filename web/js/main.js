@@ -26,7 +26,7 @@ const onPages = /\.github\.io$/.test(location.hostname);
 async function boot() {
   const [db, world] = await Promise.all([
     loadCore(undefined, (n) => { progress.textContent = `${(n / 1048576).toFixed(1)} MB`; }),
-    fetch("data/countries-50m.json").then((r) => r.json()),
+    fetch("data/world.json").then((r) => r.json()),
   ]);
   const globe = createGlobe($("#map"), db, world);
   const saved = onPages && location.search ? parseFilters(location.search.slice(1)) : store("filters");
@@ -94,9 +94,9 @@ async function render(ctx) {
   const seq = ++renderSeq;
   const v = ctx.state;
   const view = VIEWS[v.view] || home;
-  if (ctx.onLeave && v.view !== ctx.viewEl.dataset.view) { ctx.onLeave(); ctx.onLeave = null; }
+  if (ctx.onLeave && v.view !== ctx.currentView) { ctx.onLeave(); ctx.onLeave = null; }
   if ((v.view === "airport" || v.view === "route") && v.a) ctx.lastOrigin = v.a;
-  ctx.viewEl.dataset.view = v.view;
+  ctx.currentView = v.view;
   ctx.isCurrent = () => seq === renderSeq;
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === location.hash));
   try {
@@ -106,6 +106,7 @@ async function render(ctx) {
     ctx.viewEl.innerHTML = `<p class="empty">Something went wrong showing this view: ${esc(e.message)}</p>`;
   }
   if (seq === renderSeq) {
+    ctx.viewEl.dataset.view = v.view;
     ctx.syncSearch?.();
     ctx.syncFilterbar?.();
   }

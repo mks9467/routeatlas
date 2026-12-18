@@ -1,7 +1,7 @@
-@font-face{font-family:Manrope;src:url(vendor/fonts/manrope-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Manrope;src:url(vendor/fonts/manrope-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Manrope;src:url(vendor/fonts/manrope-800.woff2) format("woff2");font-weight:800;font-display:swap}
-@font-face{font-family:"Space Grotesk";src:url(vendor/fonts/space-grotesk-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Manrope;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/files/manrope-latin-400-normal.woff2) format("woff2"),url(vendor/fonts/manrope-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/files/manrope-latin-600-normal.woff2) format("woff2"),url(vendor/fonts/manrope-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Manrope;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/files/manrope-latin-800-normal.woff2) format("woff2"),url(vendor/fonts/manrope-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.3.1/files/space-grotesk-latin-600-normal.woff2) format("woff2"),url(vendor/fonts/space-grotesk-600.woff2) format("woff2");font-weight:600;font-display:swap}
 
 :root{
   color-scheme:light dark;
@@ -140,6 +140,9 @@ button,input,select{font:inherit;color:inherit}
 .pop .actions{display:flex;justify-content:space-between;margin-top:10px}
 .pop .actions button{border:0;background:var(--hover);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
 .pop input[type=search]{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;margin-bottom:6px}
+.lbl{pointer-events:none;font:600 11px/1 "Space Grotesk",Manrope,sans-serif;color:var(--ink);letter-spacing:.02em;
+  text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg);white-space:nowrap}
+.lbl.sel{font-size:13px;color:var(--accent)}
 .tip{position:fixed;z-index:25;pointer-events:none;background:var(--solid);border-radius:10px;box-shadow:var(--shadow);padding:6px 10px;font-size:13px}
 .mapctl{position:fixed;right:12px;bottom:12px;z-index:3}
 @media (max-width:900px){.mapctl{bottom:auto;top:116px}}
