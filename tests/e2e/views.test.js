@@ -78,3 +78,34 @@ test("phone layout: bottom sheet and map both visible", async () => {
     await close();
   }
 });
+
+test("climate explorer: warm nonstop destinations from LHR in July", async () => {
+  const { page, errors, close } = await openApp({ hash: "#airport-lhr", locale: "en-GB" });
+  try {
+    await ready(page);
+    await page.waitForSelector("#view .row[data-dest]");
+    await page.goto(page.url().replace(/#.*/, "") + "#climate");
+    await page.waitForSelector("#cmonth");
+    await page.selectOption("#cmonth", "7");
+    await page.selectOption("#cscope", "from");
+    await page.fill("#corigin", "LHR");
+    await page.press("#corigin", "Enter");
+    // typing into one box and then the next must keep both values (Dubai's July high is 31 °C)
+    await page.fill("#hmin", "25");
+    await page.fill("#hmax", "30");
+    await page.press("#hmax", "Enter");
+    await page.waitForFunction(() => /^0 places match/.test(document.querySelector("#cresult")?.textContent || ""));
+    assert.equal(await page.inputValue("#hmin"), "25");
+    assert.equal(await page.inputValue("#hmax"), "30");
+    await page.fill("#hmax", "35");
+    await page.press("#hmax", "Enter");
+    await page.waitForFunction(() => document.querySelectorAll("#view .row[data-goto]").length > 0);
+    const rows = await page.$$eval("#view .row[data-goto]", (rs) => rs.map((r) => [r.dataset.goto, Number(r.dataset.value)]));
+    assert.deepEqual(rows, [["DXB", 31]]);
+    assert.ok(rows.every(([, v]) => v >= 25 && v <= 35));
+    await page.screenshot({ path: SHOTS + "climate-desktop.png" });
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+});

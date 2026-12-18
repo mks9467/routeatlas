@@ -94,6 +94,8 @@ async function render(ctx) {
   const seq = ++renderSeq;
   const v = ctx.state;
   const view = VIEWS[v.view] || home;
+  if (ctx.onLeave && v.view !== ctx.viewEl.dataset.view) { ctx.onLeave(); ctx.onLeave = null; }
+  if ((v.view === "airport" || v.view === "route") && v.a) ctx.lastOrigin = v.a;
   ctx.viewEl.dataset.view = v.view;
   ctx.isCurrent = () => seq === renderSeq;
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === location.hash));

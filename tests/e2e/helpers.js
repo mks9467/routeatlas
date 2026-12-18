@@ -29,6 +29,7 @@ export async function openApp(options = {}) {
   const { server, url } = await startServer(ROOT, options.fixtures !== false);
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const context = await browser.newContext({ viewport: options.viewport || { width: 1440, height: 900 },
+    locale: options.locale || "en-US",
     deviceScaleFactor: 1, reducedMotion: options.reducedMotion || "no-preference", colorScheme: options.colorScheme || "light" });
   const page = await context.newPage();
   const errors = [];
