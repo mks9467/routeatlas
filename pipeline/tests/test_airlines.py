@@ -56,3 +56,12 @@ def test_lowcost_and_fallback_ids():
 def test_color_is_deterministic_hex():
     assert color_for("BA") == color_for("BA")
     assert len(color_for("BA")) == 7 and color_for("BA").startswith("#")
+
+
+def test_only_web_urls_kept_as_websites():
+    links = {"Bad Air": {"title": "Bad Air", "qid": "Q7"}, "Old Web Air": {"title": "Old Web Air", "qid": "Q8"}}
+    wd = {"Q7": {"airline_iata": "ZZ", "airline_icao": "ZZZ", "website": "javascript:alert(1)"},
+          "Q8": {"airline_iata": "YY", "airline_icao": "YYY", "website": "http://example.org/"}}
+    airlines, _ = build_airlines([("Bad Air", "Bad Air"), ("Old Web Air", "Old Web Air")], links, wd, CURATED)
+    assert airlines["ZZ"].website is None
+    assert airlines["YY"].website == "http://example.org/"

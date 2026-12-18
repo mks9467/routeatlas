@@ -73,6 +73,8 @@ def build_airlines(refs, links: dict, wd: dict, curated: dict):
             codes.update(curated["airlines"].get(canon or "", {}))
             iata, icao = codes.get("airline_iata") or codes.get("iata"), codes.get("airline_icao") or codes.get("icao")
             web, parent = codes.get("website"), None
+            if not (isinstance(web, str) and re.match(r"^https?://[^\s<>\"']+$", web)):
+                web = None
             name = codes.get("name") or (display_name(canon) if canon else text.strip())
             if iata and owner.get(iata, key) == key:
                 aid = iata
