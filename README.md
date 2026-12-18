@@ -3,7 +3,7 @@
 A personal, free flight route explorer for **direct flights**, on a 3D globe.
 
 - Pick any airport to see every nonstop route as animated arcs, with live day/night shading.
-- Airport dots are all one size; their colour shows how many nonstop destinations each airport has (1–9, 10–49, 50–149, 150+).
+- Airport dots are all one size; their colour shows how many nonstop destinations each airport has: teal 1–9, blue 10–49, violet 50–149, plum (pink in the dark theme) 150+.
 - For each route and airline you get:
   - **which weekdays and which months it flies**
   - typical departure times, aircraft and flight time

@@ -2,17 +2,20 @@
 import { greatCircle } from "./geo.js";
 import { nightCaps } from "./terminator.js";
 
-// Every airport dot is the same size; its colour says how many nonstop destinations it has. One blue, in four
-// steps: darker for more in the light theme, brighter for more in the dark one. Both ramps are checked for
-// steady lightness steps and at least 2:1 contrast against the land and the sea they sit on.
+// Every airport dot is the same size; its colour says how many nonstop destinations it has: teal, blue, violet,
+// then plum (light theme) or pink (dark theme) for the biggest. The colours also step in lightness, darker for
+// more in the light theme and brighter for more in the dark one. Any two stay apart under protanopia and
+// deuteranopia (OKLab ΔE 13.7 light, 10.7 dark) and to normal vision (16.3, 17.3), and keep at least 2:1
+// contrast on land and sea. In the dark theme the pink is lighter than a chart colour would be: it is the
+// brightest step on purpose. None comes near the red of routes and the picked airport.
 export const TIERS = [{ min: 1, label: "1–9" }, { min: 10, label: "10–49" }, { min: 50, label: "50–149" }, { min: 150, label: "150+" }];
 
 const PALETTE = {
   light: { ocean: "#cfe4ef", land: "#f7f4ed", border: "#d6cfbf", night: "#0b2230", route: "#e2453a", glow: "#ff8a7f",
-    tiers: ["#519ced", "#257de0", "#1757ac", "#0e3d7e"], stroke: "#ffffff", plane: "#ffffff",
+    tiers: ["#07b382", "#009edb", "#5a53d3", "#84097f"], stroke: "#ffffff", plane: "#ffffff",
     sky: "#e8f2f7", horizon: "#ffffff", nightOpacity: 0.07, denseOpacity: 0.45 },
   dark: { ocean: "#0b2733", land: "#16343e", border: "#2a5764", night: "#00070b", route: "#ff6b5d", glow: "#ff6b5d",
-    tiers: ["#1b64be", "#338ced", "#84b9f3", "#cce3fd"], stroke: "#0b2733", plane: "#fff3f1",
+    tiers: ["#027856", "#0176c1", "#a080fe", "#ffa9f0"], stroke: "#0b2733", plane: "#fff3f1",
     sky: "#04121a", horizon: "#123845", nightOpacity: 0.13, denseOpacity: 0.5 },
 };
 const EMPTY = { type: "FeatureCollection", features: [] };

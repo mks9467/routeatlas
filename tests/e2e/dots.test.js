@@ -97,3 +97,28 @@ test("hovering a dot names the airport and how many places it flies to", async (
     await close();
   }
 });
+
+test("the four destination tiers are clearly different colours, not shades of one, in both themes", async () => {
+  const { page, errors, close } = await openApp();
+  try {
+    await ready(page);
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+      const hues = await page.$$eval("#legend li i", (is) => is.map((i) => {
+        const [r, g, b] = getComputedStyle(i).backgroundColor.match(/\d+/g).map((x) => Number(x) / 255);
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        if (!d) return 0;
+        const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return (h * 60 + 360) % 360;
+      }));
+      assert.equal(hues.length, 4);
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+        const apart = Math.min(Math.abs(hues[i] - hues[j]), 360 - Math.abs(hues[i] - hues[j]));
+        assert.ok(apart >= 30, `${theme}: tiers ${i} and ${j} are only ${Math.round(apart)}° apart in hue`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+});
